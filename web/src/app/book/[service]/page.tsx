@@ -12,6 +12,8 @@ import { ClearButton } from '@/components/ClearButton';
 import { PlaceInput } from '@/components/PlaceInput';
 import { rupees, toDateInput } from '@/lib/format';
 import { tripDraft } from '@/lib/trip-draft';
+import { readTripSeed } from '@/lib/trip-link';
+import { resolvePlace } from '@/lib/places';
 import type { Booking, Geo, PlatformSettings, ServiceType, TripDraft } from '@/lib/types';
 
 /** Per-service form shape, mirroring `_meta` in the mobile booking form. */
@@ -125,23 +127,74 @@ function BookForm() {
   /** Everything the fare depends on must be a RESOLVED place (lat/lng), not just
    *  typed text — the road distance call needs coordinates. */
   /**
-   * Pick up a trip handed over from somewhere else — today that is the hero's
-   * pickup/drop widget, which writes the same draft this form writes.
+   * Pick up a trip handed over from somewhere else.
    *
-   * Only empty fields are filled, and only from a draft for THIS service, so
-   * arriving with something already typed never has it overwritten. It runs
-   * once: after that the form owns its own state.
+   * Two sources, and they are read in this order:
+   *
+   *   1. the query string — `/book/cab?from=Jodhpur,+Rajasthan&to=Jaipur,
+   *      +Rajasthan&trip=oneway`, written by the SEO route and city pages
+   *   2. the sessionStorage draft, written by the home page's pickup/drop hero
+   *
+   * The URL wins wherever both have something to say. It describes the link
+   * the visitor clicked a second ago; the draft may be a trip they gave up on
+   * ten minutes ago, and resurrecting that over a deliberate click would be a
+   * bug they could not explain.
+   *
+   * Beyond that the rule is unchanged: only empty fields are filled, only from
+   * a draft for THIS service, and the whole thing runs once — after that the
+   * form owns its own state.
+   *
+   * Read from `window.location.search` rather than `useSearchParams` on
+   * purpose. That hook would mark this page dynamic and force the form behind
+   * a Suspense boundary, so the build would ship an empty shell and the whole
+   * form would wait for JavaScript. The seed is applied a frame after
+   * hydration instead, which is exactly when the draft below has always been
+   * applied.
    */
   useEffect(() => {
+    let cancelled = false;
+    const seed = readTripSeed(new URLSearchParams(window.location.search), meta.subTypes);
+
+    if (seed.subType) setSubType(seed.subType);
+    // Named now, without coordinates, so the field reads "Jodhpur, Rajasthan"
+    // while Places is being asked where that is instead of sitting empty.
+    // `validate()` insists on a lat/lng, so a lookup that fails cannot become a
+    // booking — it becomes the ordinary "pick it from the suggestions" prompt.
+    if (seed.from) setPickup({ address: seed.from });
+    if (seed.to) setDrop({ address: seed.to });
+
     const d = tripDraft.get();
-    if (!d || d.serviceType !== service) return;
-    if (d.subType && meta.subTypes.includes(d.subType)) setSubType(d.subType);
-    if (d.pickup?.address) setPickup((cur) => cur ?? d.pickup);
-    if (d.drop?.address) setDrop((cur) => cur ?? d.drop);
-    if (d.stops?.length) setStops((cur) => (cur.length ? cur : (d.stops as Geo[])));
-    if (d.travelDate) setDate((cur) => d.travelDate ?? cur);
-    if (d.travelTime) setTime((cur) => d.travelTime ?? cur);
-    if (d.notes) setNotes((cur) => cur || (d.notes as string));
+    if (d && d.serviceType === service) {
+      if (!seed.subType && d.subType && meta.subTypes.includes(d.subType)) setSubType(d.subType);
+      if (!seed.from && d.pickup?.address) setPickup((cur) => cur ?? d.pickup);
+      if (!seed.to && d.drop?.address) setDrop((cur) => cur ?? d.drop);
+      if (d.stops?.length) setStops((cur) => (cur.length ? cur : (d.stops as Geo[])));
+      if (d.travelDate) setDate((cur) => d.travelDate ?? cur);
+      if (d.travelTime) setTime((cur) => d.travelTime ?? cur);
+      if (d.notes) setNotes((cur) => cur || (d.notes as string));
+    }
+
+    // Both ends at once: the fare needs coordinates for each of them and there
+    // is nothing to gain by waiting for the first before asking for the second.
+    if (seed.from || seed.to) {
+      void (async () => {
+        const [a, b] = await Promise.all([
+          seed.from ? resolvePlace(seed.from) : null,
+          seed.to ? resolvePlace(seed.to) : null,
+        ]);
+        if (cancelled) return;
+        // Replace only the value this effect put there. Somebody who started
+        // typing while the lookup was in flight keeps what they typed — the
+        // answer to a question they have already moved on from must not
+        // overwrite their own input.
+        if (a) setPickup((cur) => (cur?.address === seed.from ? a : cur));
+        if (b) setDrop((cur) => (cur?.address === seed.to ? b : cur));
+      })();
+    }
+
+    return () => {
+      cancelled = true;
+    };
     // Once only: `service` is fixed for the life of the page.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [service]);

@@ -184,6 +184,35 @@ Future<String> getRingtonePath(RingKind kind) async {
 /// Downloads [url] into the app's support dir so the tone plays from disk every
 /// time (no network on each alert, works in the background). Returns the local
 /// path, or null if the download failed.
+/// Pull the configured tone down so the NEXT alert can play it from disk.
+///
+/// Called only when an alert had to fall back to the bundled asset, and never
+/// awaited by the caller — the tone that is already playing must not wait for a
+/// download. Silent on failure: the bundled asset keeps working, and the next
+/// alert tries again.
+Future<void> _cacheConfiguredTone(RingKind kind) async {
+  try {
+    final url = await getRingtoneUrl(kind);
+    if (url.isNotEmpty) {
+      final p = await _downloadRingtone(kind, url);
+      if (p != null) {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString(_ringPathKey(kind), p);
+        return;
+      }
+    }
+    final defaultUrl = await _adminDefaultUrl(kind);
+    if (defaultUrl.isEmpty) return;
+    final p = await _downloadRingtone(kind, defaultUrl, nameSuffix: '_default');
+    if (p != null) {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_defaultPathKey(kind), p);
+    }
+  } catch (_) {
+    // Best effort; the bundled tone already rang.
+  }
+}
+
 Future<String?> _downloadRingtone(RingKind kind, String url, {String nameSuffix = ''}) async {
   try {
     final dir = await getApplicationSupportDirectory();
@@ -334,25 +363,44 @@ Future<void> playRequirementRing({bool awaitEnd = false, RingKind kind = RingKin
     // Play ONCE — release (not loop) so the tone ends by itself after one play.
     await player.setReleaseMode(ReleaseMode.release);
     // Resolution order, most specific first:
-    //   1. the tone this user chose (cached file, else its URL)
-    //   2. the tone the ADMIN set as the default (cached file, else its URL)
-    //   3. the bundled asset — the last resort, not the first
+    //   1. the tone this user chose, as a FILE already on disk
+    //   2. the tone the ADMIN set as the default, as a FILE already on disk
+    //   3. the bundled asset
     // Step 2 is why a brand-new install rings with the admin's tone.
+    //
+    // A remote tone is NEVER streamed at alert time, and that is the whole
+    // point of this ordering. It used to fall back from "no cached file" to
+    // `UrlSource(url)`, which looks like a reasonable second choice and is not:
+    //
+    //   * `play(UrlSource)` resolves as soon as the source is handed to the
+    //     platform player. An unreachable host fails LATER, asynchronously, so
+    //     the catch below never runs and the bundled asset is never reached —
+    //     the booking simply arrives in silence, which is the worst outcome
+    //     this code can produce.
+    //   * It was reachable in exactly the case that matters: the admin sets a
+    //     default tone, the download fails, and `syncAdminDefaultRingtones`
+    //     still stores the URL. Every alert after that is mute. A tone saved
+    //     with a `localhost` address — which no phone can ever reach — silences
+    //     every partner at once.
+    //   * Even with a good URL, streaming a two-second tone over a slow
+    //     connection at the moment a booking lands is a race worth losing.
+    //
+    // So: play what is on disk, and if nothing is, ring the bundled tone and
+    // fetch the configured one for next time. Something always sounds.
     final cachedPath = await getRingtonePath(kind);
-    final url = await getRingtoneUrl(kind);
     final defaultPath = await _adminDefaultPath(kind);
-    final defaultUrl = await _adminDefaultUrl(kind);
+    String? onDisk;
+    if (cachedPath.isNotEmpty && File(cachedPath).existsSync()) {
+      onDisk = cachedPath;
+    } else if (defaultPath.isNotEmpty && File(defaultPath).existsSync()) {
+      onDisk = defaultPath;
+    }
     try {
-      if (cachedPath.isNotEmpty && File(cachedPath).existsSync()) {
-        await player.play(DeviceFileSource(cachedPath)); // from disk — no network
-      } else if (url.isNotEmpty) {
-        await player.play(UrlSource(url));
-      } else if (defaultPath.isNotEmpty && File(defaultPath).existsSync()) {
-        await player.play(DeviceFileSource(defaultPath));
-      } else if (defaultUrl.isNotEmpty) {
-        await player.play(UrlSource(defaultUrl));
+      if (onDisk != null) {
+        await player.play(DeviceFileSource(onDisk));
       } else {
         await player.play(AssetSource(_defaultAsset(kind)));
+        unawaited(_cacheConfiguredTone(kind));
       }
     } catch (_) {
       await player.play(AssetSource(_defaultAsset(kind)));

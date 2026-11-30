@@ -4,7 +4,8 @@ import { notFound } from 'next/navigation';
 import { JsonLd } from '@/components/JsonLd';
 import { COMPANY } from '@/lib/company';
 import { abs, cityPath, clampDescription, inr, routePath, statePath } from '@/lib/seo';
-import { getCabs, getCities, linkedDestinations } from '@/lib/seo-data';
+import { getCabs, getCities, linkedDestinations, placeQuery } from '@/lib/seo-data';
+import { bookingLink } from '@/lib/trip-link';
 import { slugify } from '@/lib/seo';
 
 /**
@@ -151,7 +152,11 @@ export default async function CityPage({ params }: { params: Promise<Params> }) 
         </p>
 
         <div className="mt-7 flex flex-wrap gap-3">
-          <Link href="/book/cab" className="btn-primary">Check fare &amp; book →</Link>
+          {/* Pickup only — the visitor is still choosing where to go, so
+              presuming a destination here would be wrong. */}
+          <Link href={bookingLink({ from: placeQuery(city) })} className="btn-primary">
+            Check fare &amp; book →
+          </Link>
           {city.state && (
             <Link href={statePath(stateSlug)} className="btn-ghost">
               All {city.state} cabs →

@@ -1,6 +1,10 @@
 package com.taxi.call_taxi_partner
 
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.ApplicationInfo
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
@@ -17,6 +21,23 @@ class MainActivity : FlutterActivity() {
     private val overlayActionChannel = "gora/overlay_actions"
     private var overlayActionRegistered = false
 
+    // ---- Test-only: make a booking alert happen without a real push --------
+    //
+    // The alert path cannot be exercised on a device whose backend has no
+    // Firebase service account, which is every local setup — so the pop-up and
+    // the ring could only ever be reasoned about, not watched. This receiver
+    // lets a terminal stand in for Firebase:
+    //
+    //   adb shell am broadcast -a com.taxi.call_taxi_partner.TEST_ALERT     //     --es pickupCity Jodhpur --es dropCity Jaipur
+    //
+    // It is registered ONLY in a debug build, at runtime rather than in the
+    // manifest, so a release build has no such receiver to find. The Dart side
+    // refuses the call in release mode as well — two locks on the same door.
+    private val testAlertAction = "com.taxi.call_taxi_partner.TEST_ALERT"
+    private val testAlertChannelName = "gora/test_alert"
+    private var testAlertChannel: MethodChannel? = null
+    private var testAlertReceiver: BroadcastReceiver? = null
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
@@ -27,9 +48,74 @@ class MainActivity : FlutterActivity() {
                         openOverlaySettings()
                         result.success(null)
                     }
+                    // The online bubble is a native window of its own now, so it
+                    // no longer competes with the booking card for the single
+                    // window flutter_overlay_window allows. See BubbleOverlay.
+                    "showBubble" -> {
+                        BubbleOverlay.show(applicationContext)
+                        result.success(BubbleOverlay.isShown())
+                    }
+                    "hideBubble" -> {
+                        BubbleOverlay.hide(applicationContext)
+                        result.success(true)
+                    }
+                    "isBubbleShown" -> result.success(BubbleOverlay.isShown())
                     else -> result.notImplemented()
                 }
             }
+        if (isDebuggableBuild()) {
+            testAlertChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, testAlertChannelName)
+            registerTestAlertReceiver()
+        }
+    }
+
+    /**
+     * True only for a build signed with the debug key / flagged debuggable.
+     *
+     * Read from the running app's own flags rather than `BuildConfig.DEBUG`,
+     * which AGP 8 no longer generates unless `buildConfig` is switched on — and
+     * turning that on for one boolean is a build-wide change for a test hook.
+     * This asks the same question of the installed package and needs nothing.
+     */
+    private fun isDebuggableBuild(): Boolean =
+        (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+
+    /** Debug builds only — see [testAlertAction]. */
+    private fun registerTestAlertReceiver() {
+        if (testAlertReceiver != null) return
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context?, intent: Intent?) {
+                // Pass every string extra straight through, so the command line
+                // can override any field of the simulated payload.
+                val args = HashMap<String, String>()
+                intent?.extras?.keySet()?.forEach { key ->
+                    val v = intent.extras?.get(key)
+                    if (v is String) args[key] = v
+                }
+                runOnUiThread { testAlertChannel?.invokeMethod("fire", args) }
+            }
+        }
+        val filter = IntentFilter(testAlertAction)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            // Sent by `adb shell am broadcast`, i.e. from outside the app.
+            registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED)
+        } else {
+            @Suppress("UnspecifiedRegisterReceiverFlag")
+            registerReceiver(receiver, filter)
+        }
+        testAlertReceiver = receiver
+    }
+
+    override fun onDestroy() {
+        testAlertReceiver?.let {
+            try {
+                unregisterReceiver(it)
+            } catch (_: Exception) {
+                // Already gone; nothing to undo.
+            }
+        }
+        testAlertReceiver = null
+        super.onDestroy()
     }
 
     override fun onResume() {

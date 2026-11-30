@@ -47,8 +47,10 @@ Google will show you a TXT record like:
 google-site-verification=AbCdEf1234...
 ```
 
-Add it where your domain's DNS is managed — for this domain that is almost
-certainly **Hostinger → Domains → gorataxi.com → DNS / Name servers**:
+Add it where this domain's DNS is actually managed, which is **BigRock** — the
+nameservers are `dns1.bigrock.in` … `dns4.bigrock.in`. Not Hostinger; the VPS
+is there but the DNS is not. Log in at **bigrock.in → My Orders →
+gorataxi.com → DNS Management → Manage DNS → TXT Records**:
 
 - **Type:** TXT
 - **Name / Host:** `@` (meaning the domain itself)

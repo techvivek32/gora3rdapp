@@ -17,6 +17,7 @@ import 'core/localization/locale_controller.dart';
 import 'core/network/api_client.dart';
 import 'core/router/app_router.dart';
 import 'core/utils/install_referrer.dart';
+import 'core/utils/test_alert.dart';
 import 'core/utils/membership.dart';
 import 'core/utils/alert_actions.dart';
 import 'core/utils/ring_player.dart';
@@ -183,6 +184,12 @@ void main() async {
   // Cheap, local, and the first screen genuinely needs them: DI builds the
   // blocs, and locale and settings are two SharedPreferences reads that decide
   // what the first frame says.
+  // Test-only hook: lets `adb shell am broadcast` stand in for a real push so
+  // the alert card and the ring can actually be watched on a device. No-ops in
+  // a release build, and the native receiver it listens to only exists in a
+  // debug one.
+  installTestAlertListener();
+
   await _startupStep('dependencies', configureDependencies);
   await _startupStep('locale', LocaleController.instance.load);
   await _startupStep('settings', AppConfig.initFromPrefs);

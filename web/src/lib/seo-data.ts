@@ -156,6 +156,20 @@ export async function getCabs(): Promise<SeoCab[]> {
  */
 const WEEK = DAY * 7;
 
+/**
+ * How a city is named when it is handed to the Places proxy — "Jodhpur,
+ * Rajasthan".
+ *
+ * The state is part of it because India has more than one Hyderabad and more
+ * than one Aurangabad, and a bare city name gets whichever one Google thinks is
+ * more famous. Used both by the geocoder below and by the booking links the
+ * pages build, so the name a visitor sees in the pickup field is the same name
+ * the fare was quoted against.
+ */
+export function placeQuery(city: SeoCity): string {
+  return [city.name, city.state].filter(Boolean).join(', ');
+}
+
 export async function geocodeCity(city: SeoCity): Promise<{ lat: number; lng: number } | null> {
   const query = [city.name, city.state, 'India'].filter(Boolean).join(', ');
   const preds = await get<{ predictions?: Array<{ placeId?: string; description?: string }> }>(
@@ -234,7 +248,19 @@ export function humanDuration(seconds: number): string {
  * country's biggest cities. The rest stay reachable, linked from their city
  * pages, and get indexed as they earn it.
  */
-export const PRERENDER_ROUTE_LIMIT = 400;
+/**
+ * Overridable from the environment, because this number is the build's bill.
+ *
+ * Each prerendered route page fetches its real driving distance, so 400 of
+ * them is roughly 950 calls through the Places proxy on a cold cache — a few
+ * dollars on the Google account, charged again on every full rebuild. Nothing
+ * is lost by lowering it except how many routes a crawler finds ready on day
+ * one: every pair still works, it just renders on first request instead.
+ *
+ * Set `SEO_PRERENDER_ROUTES` to build fewer (a verification build wants about
+ * five). Unset, production gets all 400.
+ */
+export const PRERENDER_ROUTE_LIMIT = Number(process.env.SEO_PRERENDER_ROUTES) || 400;
 
 /** Ranks a pair so the most searched-for routes survive the cap. */
 function pairScore(from: SeoCity, to: SeoCity): number {
@@ -253,7 +279,18 @@ function pairScore(from: SeoCity, to: SeoCity): number {
  * are two different searches by two different people, and each deserves the
  * page that answers it.
  */
-export function priorityPairs(cities: SeoCity[]): Array<{ from: SeoCity; to: SeoCity }> {
+export function priorityPairs(
+  cities: SeoCity[],
+  /**
+   * How many to return. Defaults to the prerender cap because that is this
+   * function's first caller, but the home page's link block passes its own:
+   * `SEO_PRERENDER_ROUTES` exists to cut the build's Maps bill, and lowering it
+   * must not quietly shrink the home page's links as well. Measured at
+   * `SEO_PRERENDER_ROUTES=12` the block came out as twelve Agra routes, which
+   * is how the coupling showed itself.
+   */
+  limit: number = PRERENDER_ROUTE_LIMIT,
+): Array<{ from: SeoCity; to: SeoCity }> {
   const served = cities.filter((c) => c.served);
   const major = cities.filter((c) => c.major);
   const pairs = new Map<string, { from: SeoCity; to: SeoCity; score: number }>();
@@ -272,7 +309,7 @@ export function priorityPairs(cities: SeoCity[]): Array<{ from: SeoCity; to: Seo
 
   return [...pairs.values()]
     .sort((x, y) => y.score - x.score || x.from.name.localeCompare(y.from.name))
-    .slice(0, PRERENDER_ROUTE_LIMIT)
+    .slice(0, limit)
     .map(({ from, to }) => ({ from, to }));
 }
 

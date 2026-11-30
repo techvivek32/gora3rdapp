@@ -137,13 +137,6 @@ const _primaryLight = Color(0xFFFFE0B2);
 /// Safe to call from the FCM **background isolate**. No-ops silently if the
 /// user hasn't granted the "Display over other apps" permission.
 Future<void> showRequirementOverlay(Map<String, dynamic> data) async {
-  // A booking outranks the bubble. This only cancels a bubble started in the
-  // SAME isolate — and in practice this function runs in the FCM background
-  // isolate while the bubble is raised from the UI one, so the counter does
-  // not reach it. What actually orders those two is the sequence number in
-  // shared preferences, which every isolate can see (`_publishPayload`).
-  // The bump is kept for the day something calls this from the UI isolate.
-  _bubbleGen++;
   try {
     if (!Platform.isAndroid) return;
     final granted = await FlutterOverlayWindow.isPermissionGranted();
@@ -197,130 +190,54 @@ Future<void> showRequirementOverlay(Map<String, dynamic> data) async {
   }
 }
 
-/// Marks the overlay payload as "just the floating bubble", not an alert card.
-/// The overlay engine renders one or the other off this flag.
-const _kBubblePayload = '{"_bubble":true}';
-
-/// Diameter of the floating bubble, in logical pixels. The overlay WINDOW is
-/// sized from this (see `showOnlineBubble`) so the two always match.
-const double _kBubbleDiameter = 58;
-
-/// Bumped by anything that should cancel an in-flight `showOnlineBubble`.
-///
-/// Showing the bubble takes six awaits; hiding it takes one. Whoever asked
-/// last must win, or the bubble reappears after it was told to go — over our
-/// own UI, where it eats taps. UI-isolate only, which is where both the
-/// lifecycle hooks and the online toggle live.
-int _bubbleGen = 0;
-
 /// Float a small Gora logo over other apps while the partner is ONLINE.
 ///
-/// It is the same overlay window the alert card uses — the plugin allows one at
-/// a time — so the engine decides what to draw from the payload. A new booking
-/// replaces the bubble with the full card; closing the card puts the bubble
-/// back (see `restoreOnlineBubble`).
+/// A NATIVE window, not a Flutter one, and that is the whole point.
 ///
-/// No-ops without the "Display over other apps" permission, like every other
-/// overlay call here.
+/// It used to be drawn by the overlay engine — the same engine, and the same
+/// single window, that draws the booking card, because the plugin allows one
+/// at a time. The two decided which to be from a payload flag, so they could
+/// be told the wrong thing: a bubble payload landing while the card's window
+/// was open drew a 58dp icon into a window sized at 60% of the screen, and the
+/// logo filled the display. They also could never both be visible, so taking a
+/// booking made the online indicator disappear.
+///
+/// Now the bubble has a window of its own with a fixed size and no payload
+/// (see `BubbleOverlay.kt`). The card can open and close underneath it without
+/// the two ever meeting.
+///
+/// No-ops without the "Display over other apps" permission, and when the
+/// partner is not online.
 Future<void> showOnlineBubble() async {
-  // Claim this attempt. Anything that supersedes it — going offline, the app
-  // coming back to the front, a booking card — bumps the counter, and every
-  // await below then bails out.
-  //
-  // Without this the bubble ends up ON TOP OF OUR OWN HOME SCREEN: the app is
-  // backgrounded so this starts, the user comes straight back, `hideOnlineBubble`
-  // closes the window, and then this function — still waiting on one of its six
-  // awaits — happily opens it again. A system overlay over our own UI swallows
-  // taps on whatever is under it, which is the "I tap something else and the
-  // icon gets tapped" report.
-  final gen = ++_bubbleGen;
-  bool superseded() => gen != _bubbleGen;
-
   try {
     if (!Platform.isAndroid) return;
-    if (!await FlutterOverlayWindow.isPermissionGranted() || superseded()) return;
-    if (!await isOnline() || superseded()) return;
-
-    final seq = await _publishPayload(_kBubblePayload);
-    if (superseded()) return;
-
-    if (await FlutterOverlayWindow.isActive()) await FlutterOverlayWindow.closeOverlay();
-    if (superseded()) return;
-
-    // Size the WINDOW to the bubble, exactly.
-    //
-    // This window is a SQUARE that sits on top of whatever app is in front, and
-    // every pixel of it swallows a tap — the circle you can see is only the part
-    // that looks clickable. So any slack here shows up as taps landing on the
-    // bubble when the user aimed at the app underneath, which is what makes a
-    // button feel dead. A fixed 200x200 did it first; then +6dp of shadow slack
-    // and a 120px floor kept a thinner ring of it.
-    //
-    // Now: no slack, and the floor is derived from the circle rather than a
-    // magic number, so it can never exceed the circle on a low-density screen.
-    // The drop shadow is gone from the widget for the same reason (see
-    // `_buildBubble`) — a shadow is not worth a dead zone around the icon.
-    //
-    // `views` is EMPTY inside the FCM background isolate, where `.first` throws
-    // and the bubble silently never appeared; fall back the same way the alert
-    // card does.
-    double ratio = 0;
-    try {
-      final views = ui.PlatformDispatcher.instance.views;
-      if (views.isNotEmpty) ratio = views.first.devicePixelRatio;
-      if (ratio <= 0) ratio = ui.PlatformDispatcher.instance.implicitView?.devicePixelRatio ?? 0;
-    } catch (_) {}
-    if (ratio <= 0) ratio = 3; // a modern phone; better to guess high than clip
-    final side = (_kBubbleDiameter * ratio).round().clamp(_kBubbleDiameter.round(), 400);
-
-    await FlutterOverlayWindow.showOverlay(
-      height: side,
-      width: side,
-      alignment: OverlayAlignment.centerRight,
-      flag: OverlayFlag.defaultFlag,
-      visibility: NotificationVisibility.visibilityPublic,
-      // Snap to the nearest edge after a drag, like a chat head.
-      positionGravity: PositionGravity.auto,
-      enableDrag: true,
-      overlayTitle: 'Gora Taxi',
-      overlayContent: 'You are online',
-    );
-    // The window is open now. If the answer changed while it was opening — the
-    // app came back to the front, or they went offline — take it straight back
-    // down rather than leaving a tap-eating circle on screen.
-    if (superseded()) {
-      try {
-        await FlutterOverlayWindow.closeOverlay();
-      } catch (_) {}
-      return;
-    }
-    // Gives up the moment an alert card is published, so a booking that lands
-    // while this loop is still running is never overwritten by the bubble.
-    await _broadcast(_kBubblePayload, seq, [0, 400, 1000]);
-  } catch (_) {
-    // Best effort — being online must never depend on the bubble appearing.
+    final online = await isOnline();
+    debugPrint('[bubble] showOnlineBubble: online=$online');
+    if (!online) return;
+    final ok = await _overlayPermChannel.invokeMethod<bool>('showBubble');
+    debugPrint('[bubble] native showBubble -> $ok');
+  } catch (e) {
+    debugPrint('[bubble] showOnlineBubble failed: $e');
   }
 }
 
 /// Take the bubble away (going offline, signing out, or the app coming back to
-/// the front). Cancels any `showOnlineBubble` still working through its awaits.
+/// the front).
 Future<void> hideOnlineBubble() async {
-  _bubbleGen++;
   try {
     if (!Platform.isAndroid) return;
-    if (await FlutterOverlayWindow.isActive()) await FlutterOverlayWindow.closeOverlay();
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.remove(_kOverlayPayloadKey);
-    } catch (_) {}
+    await _overlayPermChannel.invokeMethod('hideBubble');
   } catch (_) {}
 }
 
-/// Put the bubble back after an alert card is dismissed, but only if the
-/// partner is still online — otherwise closing a card would resurrect a bubble
-/// they had already turned off.
+/// Make sure the bubble is up after an alert card is dismissed.
+///
+/// Since the card no longer borrows the bubble's window there is usually
+/// nothing to restore — the bubble was never taken down. Kept as a cheap
+/// "ensure it is there", which also covers the partner going online while a
+/// card happened to be on screen.
 Future<void> restoreOnlineBubble() async {
-  if (await isOnline()) await showOnlineBubble();
+  await showOnlineBubble();
 }
 
 /// Root widget rendered inside the overlay engine (see `overlayMain`).
@@ -385,22 +302,11 @@ class _RequirementOverlayState extends State<RequirementOverlay> {
   void _accept(Map<String, dynamic> parsed) {
     if (parsed.isEmpty || !mounted) return;
 
-    // A bubble may never take over a live booking card, whatever the sequence
-    // says. Ordering cannot decide this one, and that is what made the icon
-    // fill the screen:
-    //
-    //   the card opens the window at 60% of the screen, then `showOnlineBubble`
-    //   — raised by the app going to the background, or by a card that closed a
-    //   moment earlier — publishes the bubble with a NEWER sequence. The check
-    //   below reads it as fresher news, swaps the card for the bubble, and
-    //   `_buildBubble` expands a 58dp icon to fill a card-sized window.
-    //
-    // A card is dismissed by the person looking at it, never by a background
-    // broadcast, so precedence settles it. Every real "card → bubble" path
-    // (`_close`, `_acceptBooking`, `_chatWithPoster`) closes the overlay first,
-    // which tears down this engine — the bubble then arrives in a fresh one
-    // with nothing on screen and is accepted normally.
-    if (parsed['_bubble'] == true && _data.isNotEmpty && _data['_bubble'] != true) return;
+    // Belt and braces. Nothing publishes a bubble payload any more — the
+    // bubble is a native window — but a build that still had one in shared
+    // preferences from a previous version must not be able to blank a live
+    // card with it.
+    if (parsed['_bubble'] == true) return;
 
     final incoming = (parsed['_seq'] as num?)?.toInt() ?? 0;
     final current = (_data['_seq'] as num?)?.toInt() ?? 0;
@@ -541,62 +447,12 @@ class _RequirementOverlayState extends State<RequirementOverlay> {
     await restoreOnlineBubble();
   }
 
-  /// The floating Gora logo shown while the partner is online.
-  ///
-  /// Sized to exactly [_kBubbleDiameter], which is also what `showOnlineBubble`
-  /// sizes the WINDOW to — so in the window this belongs to it still fills the
-  /// square edge to edge, with no outer padding, margin or drop shadow. That
-  /// matters: the window is laid over whatever app is in front and eats every
-  /// tap inside it, so a gap between window and circle is a dead zone the user
-  /// cannot see.
-  ///
-  /// The size is a cap rather than `SizedBox.expand` because this widget is
-  /// also reachable in the alert card's window, which is 60% of the screen.
-  /// Expanding there is what drew the logo across half the display.
-  Widget _buildBubble() {
-    return Material(
-      color: Colors.transparent,
-      // Capped, not merely expanded. In the window this is meant for the cap
-      // and the window are the same 58dp, so nothing changes — but the same
-      // widget is reachable in the card's much larger window, and `expand`
-      // there drew the logo across most of the screen. A size limit means the
-      // worst case is a small icon in the wrong place rather than a giant one.
-      child: Center(
-        child: SizedBox(
-          width: _kBubbleDiameter,
-          height: _kBubbleDiameter,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: _openApp,
-            child: Container(
-              decoration: BoxDecoration(
-                color: Colors.white,
-                shape: BoxShape.circle,
-                border: Border.all(color: _primary, width: 2),
-              ),
-              padding: const EdgeInsets.all(4),
-              child: ClipOval(
-                child: Image.asset(
-                  'assets/images/gora_logo_white.png',
-                  fit: BoxFit.contain,
-                  // The overlay engine loads assets from the same bundle, but if
-                  // anything goes wrong a blank circle would look broken.
-                  errorBuilder: (_, __, ___) =>
-                      const Icon(Icons.local_taxi_rounded, color: _primary, size: 28),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
-    // One overlay window, two faces: the bubble while idle, the full alert card
-    // when a booking lands. The payload says which.
-    if (_data['_bubble'] == true) return _buildBubble();
+    // This engine draws ONE thing: the booking card. The online bubble used to
+    // share this window and be chosen by a payload flag; it is a native window
+    // of its own now (see `showOnlineBubble`), which is what stops the two
+    // being mistaken for each other.
 
     final dateTime = _dateTimeLabel();
     final poster = dateTime.isNotEmpty

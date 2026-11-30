@@ -10,9 +10,11 @@ import {
   getRouteFacts,
   humanDuration,
   linkedDestinations,
+  placeQuery,
   priorityPairs,
   type SeoCity,
 } from '@/lib/seo-data';
+import { bookingLink } from '@/lib/trip-link';
 
 /**
  * One page per city pair — the page that answers "jodhpur to jaipur cab".
@@ -234,9 +236,21 @@ export default async function RoutePage({ params }: { params: Promise<Params> })
           </dl>
         )}
 
+        {/* The whole point of the page, and it carries the trip with it: both
+            cities and the direction travel in the link, so the form opens with
+            this route already in it rather than asking for it a second time. */}
         <div className="mt-7 flex flex-wrap gap-3">
-          <Link href="/book/cab" className="btn-primary">
+          <Link
+            href={bookingLink({ from: placeQuery(from), to: placeQuery(to), trip: 'oneway' })}
+            className="btn-primary"
+          >
             Check fare &amp; book →
+          </Link>
+          <Link
+            href={bookingLink({ from: placeQuery(from), to: placeQuery(to), trip: 'round' })}
+            className="btn-ghost"
+          >
+            Round trip fare →
           </Link>
           <Link href={routePath(to.slug, from.slug)} className="btn-ghost">
             {to.name} to {from.name} →
