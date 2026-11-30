@@ -5,9 +5,22 @@ import { ConfigService } from '@nestjs/config';
  * Blank out the query parameters a log file must not keep: the gateway auth
  * key, and the message body — which carries the OTP the user is about to type.
  */
+/**
+ * Blank out anything secret or personal in a gateway URL before it is logged.
+ *
+ * Matches on the parameter name CONTAINING one of these words, not equalling
+ * it. The previous version anchored each word straight after `?` or `&`, so
+ * `&message=` was caught but `?authentic-key=` — the name this provider
+ * actually uses — slipped through, and the SMS account's key was written to
+ * the production log in full on every single OTP. Verified in the live log
+ * before this change.
+ *
+ * `number` is in here too: the URL repeats the recipient, and the line already
+ * logs it once on its own.
+ */
 function redactSecrets(url: string): string {
   return url.replace(
-    /([?&](?:authkey|apikey|api_key|key|password|pwd|token|message|msg|text)=)[^&]*/gi,
+    /([?&][^=&]*(?:auth|key|secret|password|pwd|token|message|msg|text|number|mobile|phone)[^=&]*=)[^&]*/gi,
     '$1***',
   );
 }
