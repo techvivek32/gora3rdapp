@@ -1,0 +1,1228 @@
+/**
+ * Hand-written editorial for the routes worth ranking for.
+ *
+ * Every one of the 77,006 route pages carries real figures — measured road
+ * distance, drive time, toll, a fare per car class. That is enough to be a
+ * truthful page, and not enough to be the best page. For a query like "delhi
+ * to jaipur cab" there are established sites with years of authority; the only
+ * thing that beats them on a new domain is saying something they do not say.
+ *
+ * So the routes below get a paragraph a person wrote about that particular
+ * road: which towns it goes through, what makes it slow, when to leave, what
+ * is worth stopping for. A visitor gets something useful and a crawler gets a
+ * page that is not a template with two names swapped.
+ *
+ * Three rules were followed writing this, and they matter if you add more:
+ *
+ *  1. **Each direction is written separately.** `/cabs/delhi-to-jaipur` and
+ *     `/cabs/jaipur-to-delhi` are two pages. Giving them the same prose would
+ *     make them *more* duplicate, not less — which is the opposite of why this
+ *     file exists. The road is the same; what a traveller needs to know going
+ *     each way is not.
+ *
+ *  2. **No distance or duration is stated as a flat number.** The page already
+ *     shows both, measured live. Prose that says "five hours" beside a box
+ *     that says "4h 30m" reads as careless. Where time is discussed it is
+ *     discussed as a range with the reason for the range, which is the useful
+ *     part anyway.
+ *
+ *  3. **A highway is named only where sources agree.** NH-48 (Delhi → Jaipur →
+ *     Ajmer → Chittorgarh → Udaipur → Ahmedabad → Mumbai), the Mumbai–Pune
+ *     Expressway, the Delhi–Mumbai Expressway and the Ahmedabad–Vadodara
+ *     Expressway are all solid. For Jaipur–Jodhpur, Jodhpur–Udaipur and
+ *     Jaipur–Kota the published route numbers disagree with each other, so
+ *     those entries name the towns instead — which is what a passenger
+ *     actually recognises.
+ *
+ * Adding a route: write both directions, keep `lede` to one or two sentences,
+ * two or three `road` paragraphs, and two or three `faqs` that a generic page
+ * could not answer. Routes with no entry here render exactly as before.
+ */
+
+export interface RouteTip {
+  title: string;
+  body: string;
+}
+
+export interface RouteStop {
+  name: string;
+  note: string;
+}
+
+export interface RouteQa {
+  q: string;
+  a: string;
+}
+
+export interface RouteCopy {
+  /** Replaces the generic paragraph under the h1. One or two sentences. */
+  lede: string;
+  /** Swapped into the meta description in place of the templated middle. */
+  metaHook?: string;
+  /** The road itself. Two or three paragraphs. */
+  road: string[];
+  /** Practical advice, specific to this direction of travel. */
+  tips: RouteTip[];
+  /** Worth stopping for, in the order they come up. */
+  stops?: RouteStop[];
+  /** Shown above the generic questions, and added to the FAQPage schema. */
+  faqs?: RouteQa[];
+}
+
+const COPY: Record<string, RouteCopy> = {
+  // ─────────────────────────── Delhi ↔ Jaipur ───────────────────────────
+  'delhi-to-jaipur': {
+    lede:
+      'There are two roads from Delhi to Jaipur now, and which one your driver takes changes the ' +
+      'journey by more than an hour. Both are priced the same per kilometre — only the toll differs.',
+    metaHook:
+      'NH-48 through Behror, or the Delhi–Mumbai Expressway and the Bandikui link. Leave before 7am to miss Gurugram.',
+    road: [
+      'The road almost everyone knows is NH-48: out through Gurugram and Manesar, past Dharuhera ' +
+        'and Rewari, then Behror, Shahpura and Chandwaji before Jaipur. It is a wide, fast ' +
+        'six-lane highway with a dhaba every few kilometres, and Behror is where most cars stop ' +
+        'for parathas whether anyone planned to or not.',
+      'Its weakness is the first forty kilometres. Gurugram to Manesar on a weekday morning can ' +
+        'swallow as much time as the next hundred and fifty, which is why the same car and the ' +
+        'same driver can clear this trip in a little over four hours on an empty road and take ' +
+        'closer to six and a half in the wrong traffic, with nothing changed but the departure ' +
+        'time.',
+      'The alternative is the Delhi–Mumbai Expressway, joined near Sohna, and then the ' +
+        'Bandikui–Jaipur link that opened at the start of 2026 and runs into the city without the ' +
+        'old detour through Dausa. It is access-controlled, built for 120 kmph, and considerably ' +
+        'quicker — but the toll is higher and there is far less on the way, so it suits an early ' +
+        'start or a flight to catch better than a family trip with children who want a break.',
+    ],
+    tips: [
+      {
+        title: 'Leave before 7am, or after 11am',
+        body:
+          'Gurugram\'s morning peak is the single biggest variable on this route. An hour earlier ' +
+          'at the start can save closer to two by the end.',
+      },
+      {
+        title: 'Decide the road when you book',
+        body:
+          'Tell the driver if you want the expressway. The per-kilometre rate does not change, ' +
+          'but the toll does, and on the Best Price fare you pay it as you pass each plaza.',
+      },
+      {
+        title: 'Arriving as a tourist? Come in via Amer',
+        body:
+          'Amer Fort and Jal Mahal both sit on the northern approach, so asking the driver to ' +
+          'enter that way costs nothing and saves a trip back out the next morning.',
+      },
+    ],
+    stops: [
+      { name: 'Neemrana', note: 'Fifteenth-century fort-palace and a deep step-well, just off the highway' },
+      { name: 'Behror', note: 'The traditional halfway halt — dhabas on both carriageways' },
+      { name: 'Shahpura', note: 'Last clean stop before the Jaipur ring road' },
+    ],
+    faqs: [
+      {
+        q: 'How long does a Delhi to Jaipur cab take?',
+        a:
+          'A clear run on NH-48 is a little over four hours; a bad one is closer to six and a ' +
+          'half, and the difference is almost entirely the traffic out of Gurugram. The ' +
+          'Delhi–Mumbai Expressway with the Bandikui link is quicker again. Leaving before 7am is ' +
+          'worth more than any other decision you can make about this trip.',
+      },
+      {
+        q: 'Can the driver take the Delhi–Mumbai Expressway instead of NH-48?',
+        a:
+          'Yes — mention it when you book. The fare is charged per kilometre either way, so the ' +
+          'expressway mainly changes the toll, which is higher. It is the better choice if you ' +
+          'have a train or flight at the other end.',
+      },
+      {
+        q: 'Is a one way Delhi to Jaipur drop cheaper than a round trip?',
+        a:
+          'Yes. A one way booking is charged only for the distance you actually travel, with no ' +
+          'return leg added. If you need the car in Jaipur for sightseeing, a round trip or a ' +
+          'local package usually works out better than two one way trips.',
+      },
+    ],
+  },
+
+  'jaipur-to-delhi': {
+    lede:
+      'The drive out of Jaipur is the easy part. On this direction it is the last hour — the run ' +
+      'into Gurugram and Delhi — that decides whether you arrive relaxed or late.',
+    metaHook:
+      'Easy road as far as Behror, then Gurugram. Budget an extra hour if you have a flight at IGI.',
+    road: [
+      'Jaipur clears quickly: the ring road, then Chandwaji and Shahpura, and you are on open ' +
+        'NH-48 within half an hour. Behror arrives at roughly the halfway mark and is the natural ' +
+        'place to stop, after which the highway stays fast through Rewari and Dharuhera.',
+      'Then comes Gurugram. From the Kherki Daula plaza inwards this stops being a highway and ' +
+        'becomes city traffic, and in the evening peak that last stretch can take as long as the ' +
+        'two hours before it. Anyone connecting to a flight should treat the Jaipur-to-Behror ' +
+        'half as predictable and the Behror-to-Delhi half as anything but.',
+      'The Bandikui link and the Delhi–Mumbai Expressway are the way around it, coming in through ' +
+        'Sohna rather than Manesar. It is the better road if your destination is south or east ' +
+        'Delhi, Noida or Faridabad; for Dwarka or the airport the advantage is smaller.',
+    ],
+    tips: [
+      {
+        title: 'For a flight at IGI, add ninety minutes',
+        body:
+          'Not because the highway is slow but because Gurugram is unpredictable. Leaving Jaipur ' +
+          'at dawn for an afternoon flight is the standard advice from drivers who do this run ' +
+          'weekly.',
+      },
+      {
+        title: 'A late-night departure is the fastest trip of the day',
+        body:
+          'After 10pm the Gurugram stretch behaves like the rest of the highway. Several of our ' +
+          'regular Delhi drops leave Jaipur after dinner for exactly that reason.',
+      },
+      {
+        title: 'Say which part of Delhi',
+        body:
+          'Delhi is big enough that the destination changes the best route. Tell the driver the ' +
+          'area when you book, not when you arrive.',
+      },
+    ],
+    stops: [
+      { name: 'Behror', note: 'Halfway, and the last unhurried meal before the traffic' },
+      { name: 'Neemrana', note: 'Worth an hour if you are not racing a flight' },
+    ],
+    faqs: [
+      {
+        q: 'What time should I leave Jaipur for a flight from Delhi airport?',
+        a:
+          'Take the driving time shown above, add a clear hour for Gurugram — more in the evening ' +
+          'peak — and then the usual airport buffer. For an afternoon flight, leaving Jaipur by ' +
+          '6am is comfortable; for a morning flight, travelling the night before is the safer ' +
+          'plan.',
+      },
+      {
+        q: 'Will the cab drop me inside Delhi airport?',
+        a:
+          'Yes, at the departure kerb of the terminal you name. Tell us the terminal when you ' +
+          'book so the driver takes the correct approach road — T1 and T3 are not close together.',
+      },
+      {
+        q: 'Is a one way Jaipur to Delhi taxi available?',
+        a:
+          'Yes, and it is charged for the distance travelled only. This is one of our most common ' +
+          'one way drops, so a car is usually available at short notice in both directions.',
+      },
+    ],
+  },
+
+  // ─────────────────────────── Jaipur ↔ Jodhpur ──────────────────────────
+  'jaipur-to-jodhpur': {
+    lede:
+      'Jaipur to Jodhpur is the drive where Rajasthan changes character: you leave green ' +
+      'farmland behind at Ajmer and arrive in the desert, on a road good enough to do it in a day.',
+    metaHook:
+      'Through Kishangarh, Ajmer, Beawar and Pali. Ajmer Sharif and Pushkar are a short detour on the way.',
+    road: [
+      'The first half runs on NH-48 — Jaipur to Kishangarh, where the marble yards line the ' +
+        'highway for kilometres, then the Ajmer bypass and on to Beawar. This part is fast, ' +
+        'four-laned and busy with trucks.',
+      'Beawar is where the Jodhpur and Udaipur roads part company. Turning west, the land flattens ' +
+        'and dries with every hour: scrub replaces fields, the villages get further apart, and by ' +
+        'Pali — a textile town with its own dyeing industry — you are properly in Marwar. The last ' +
+        'stretch into Jodhpur is as straight and empty as any road in this list.',
+      'Because the interesting part of this trip is in the middle rather than at the end, it is ' +
+        'the one route here that a lot of people deliberately stretch into a full day instead of ' +
+        'a transfer.',
+    ],
+    tips: [
+      {
+        title: 'Ajmer and Pushkar are ten minutes apart, and both are on the way',
+        body:
+          'The Ajmer Sharif dargah is a short detour off the bypass and Pushkar is a short drive ' +
+          'beyond it. Adding both turns the transfer into a day out; tell the driver before you ' +
+          'leave Jaipur so the timing works.',
+      },
+      {
+        title: 'Reach Jodhpur before sunset the first time',
+        body:
+          'The old city inside the Sardar Market gates is narrow and hard to navigate after dark ' +
+          'with luggage. Arriving in daylight makes finding a haveli far less stressful.',
+      },
+      {
+        title: 'Carry water for the western half',
+        body:
+          'Past Beawar the good stops thin out considerably, and in summer this is genuinely hot ' +
+          'country.',
+      },
+    ],
+    stops: [
+      { name: 'Kishangarh', note: 'India\'s marble capital — the yards are right on the highway' },
+      { name: 'Ajmer', note: 'Ajmer Sharif dargah, a short detour from the bypass' },
+      { name: 'Pushkar', note: 'The lake and the Brahma temple, a little beyond Ajmer' },
+      { name: 'Pali', note: 'Last town of any size before Jodhpur' },
+    ],
+    faqs: [
+      {
+        q: 'Can I stop at Ajmer and Pushkar on the way to Jodhpur?',
+        a:
+          'Yes — both sit close to the route near its midpoint, and it is a common request. ' +
+          'Mention it when you book: the fare is charged on the distance actually driven, so the ' +
+          'detour is added to the trip rather than charged as a separate booking.',
+      },
+      {
+        q: 'Is the Jaipur to Jodhpur road good?',
+        a:
+          'Yes. It is four-lane highway for most of the way, through Kishangarh, Ajmer, Beawar and ' +
+          'Pali, and the final run into Jodhpur is straight and lightly trafficked. No part of it ' +
+          'needs an SUV.',
+      },
+      {
+        q: 'Is it better to book a one way drop or keep the car in Jodhpur?',
+        a:
+          'If you are only transferring, take the one way drop — you pay for your distance and ' +
+          'nothing more. If you plan to see Mehrangarh, Jaswant Thada and the step-well over the ' +
+          'next two days, keeping the same car on a local package is usually cheaper than booking ' +
+          'separately each day.',
+      },
+    ],
+  },
+
+  'jodhpur-to-jaipur': {
+    lede:
+      'Leaving Jodhpur you get the emptiest road of any route we run — and the traffic only ' +
+      'really starts once Jaipur is already in sight.',
+    metaHook:
+      'Open desert road to Pali and Beawar, then NH-48 through Ajmer and Kishangarh into Jaipur.',
+    road: [
+      'The first two hours, Jodhpur through Pali, are the quietest driving on this page: straight, ' +
+        'flat and largely yours. It is the stretch where an early start pays off most, because ' +
+        'leaving at six means covering a third of the trip before the trucks wake up.',
+      'At Beawar you join NH-48 and the character changes — four lanes, heavy freight, and the ' +
+        'Ajmer bypass. From there it is a steady run through Kishangarh and its marble yards to ' +
+        'the Jaipur ring road, where the only real congestion of the day happens.',
+      'Going this direction the detours come at the two-thirds mark rather than halfway, so ' +
+        'Pushkar or Ajmer Sharif work better as a late-morning stop than a lunch one.',
+    ],
+    tips: [
+      {
+        title: 'Leave Jodhpur early and you will not queue anywhere',
+        body:
+          'A 6am departure usually reaches Ajmer before the highway fills up, which makes the ' +
+          'whole trip about an hour faster than a 9am one.',
+      },
+      {
+        title: 'Flying out of Jaipur? Allow for the ring road',
+        body:
+          'The airport is on the far side of the city from this approach. The highway part of the ' +
+          'trip is predictable; the last twenty kilometres are not.',
+      },
+      {
+        title: 'Pushkar fits better on the way back',
+        body:
+          'Coming from Jodhpur you reach Ajmer with most of the drive behind you, so a stop there ' +
+          'does not cost you an evening arrival in Jaipur.',
+      },
+    ],
+    stops: [
+      { name: 'Pali', note: 'First proper halt out of Jodhpur' },
+      { name: 'Beawar', note: 'Where the road meets NH-48' },
+      { name: 'Ajmer', note: 'Dargah and, beyond it, Pushkar' },
+      { name: 'Kishangarh', note: 'Marble yards, and a good last tea stop' },
+    ],
+    faqs: [
+      {
+        q: 'How early should I leave Jodhpur for Jaipur?',
+        a:
+          'Between 6am and 7am if you can. The Jodhpur–Pali–Beawar half is empty at that hour, and ' +
+          'you reach the busy NH-48 section and the Jaipur ring road before either gets difficult.',
+      },
+      {
+        q: 'Can the driver drop me at Jaipur airport?',
+        a:
+          'Yes. Say so when you book — the airport sits on the opposite side of the city from where ' +
+          'this road arrives, and the driver will take the ring road rather than go through the ' +
+          'centre.',
+      },
+    ],
+  },
+
+  // ────────────────────────── Jodhpur ↔ Udaipur ──────────────────────────
+  'jodhpur-to-udaipur': {
+    lede:
+      'This is the prettiest short drive in Rajasthan: desert at one end, the Aravalli hills at ' +
+      'the other, and the Ranakpur temples almost exactly in the middle.',
+    metaHook:
+      'Desert to the Aravallis via Pali, with Ranakpur and Kumbhalgarh close enough to add to the trip.',
+    road: [
+      'Out of Jodhpur the road is flat and fast as far as Pali. After that the horizon stops being ' +
+        'empty — the Aravallis come up ahead, the road begins to bend, and the last part of the ' +
+        'drive climbs and falls through hills near Gogunda before dropping into the Udaipur valley.',
+      'The reason this route gets booked as a day rather than a transfer is Ranakpur. The ' +
+        'fifteenth-century Jain temple there, cut from white marble with a famously unrepeated ' +
+        'forest of carved pillars, sits close to the road and is open to visitors for most of the ' +
+        'day. Kumbhalgarh fort, with its wall running for kilometres along a ridge, is a further ' +
+        'detour and turns the trip into a long but very good day.',
+      'The hill section is a proper two-lane road rather than a highway. It is in reasonable shape ' +
+        'and perfectly comfortable in a sedan, but it is not a stretch to be rushing after dark.',
+    ],
+    tips: [
+      {
+        title: 'Leave by 8am if you want Ranakpur',
+        body:
+          'The temple restricts visiting hours for non-worshippers to the middle of the day. An ' +
+          'early start gets you there with time to look properly rather than a token ten minutes.',
+      },
+      {
+        title: 'Finish the hills in daylight',
+        body:
+          'The Gogunda stretch is winding and lightly lit. Planning to arrive in Udaipur before ' +
+          'dusk is simply more pleasant, and safer.',
+      },
+      {
+        title: 'Kumbhalgarh needs its own three hours',
+        body:
+          'It is worth it, but do not try to add both Ranakpur and Kumbhalgarh to an afternoon ' +
+          'departure — that becomes a night arrival on hill roads.',
+      },
+    ],
+    stops: [
+      { name: 'Pali', note: 'Last flat-country town; textile mills and a good breakfast halt' },
+      { name: 'Ranakpur', note: 'The marble Jain temple — the highlight of this road' },
+      { name: 'Kumbhalgarh', note: 'Hill fort with an immense perimeter wall, a longer detour' },
+      { name: 'Gogunda', note: 'Where the hills begin in earnest' },
+    ],
+    faqs: [
+      {
+        q: 'Can I visit Ranakpur and Kumbhalgarh on the way from Jodhpur to Udaipur?',
+        a:
+          'Yes, and it is the most common reason people book this route as a full day. Both are ' +
+          'close to the road. Tell us when you book so the car is held for the day rather than ' +
+          'treated as a straight drop — the fare is charged on the distance actually driven.',
+      },
+      {
+        q: 'Is the Jodhpur to Udaipur road hilly?',
+        a:
+          'The last part is. From Pali onwards the Aravallis take over and the road winds through ' +
+          'them before descending into Udaipur. A hatchback or sedan handles it comfortably; it is ' +
+          'just not a road to hurry on at night.',
+      },
+      {
+        q: 'Which is better, the direct road or the Ranakpur route?',
+        a:
+          'If you only want to get there, take the direct run and arrive in good time. If the ' +
+          'drive is part of the holiday, go via Ranakpur — the extra distance buys you one of the ' +
+          'finest temples in India and a far more interesting afternoon.',
+      },
+    ],
+  },
+
+  'udaipur-to-jodhpur': {
+    lede:
+      'Going this way the scenery is front-loaded: you climb out of Udaipur through the Aravallis ' +
+      'first and finish on open desert road, arriving in Jodhpur with the fort lit above the city.',
+    metaHook:
+      'Aravalli hills first, then flat desert road through Pali — and Ranakpur is an easy morning stop.',
+    road: [
+      'Udaipur sits in a bowl, so the trip starts by climbing. The hill section past Gogunda comes ' +
+        'in the first hour, which is the better way round for anyone who dislikes winding roads ' +
+        'late in a journey — it is behind you while you are still fresh.',
+      'Ranakpur arrives early enough on this direction to be a genuine morning stop rather than a ' +
+        'rushed one, and the temple is at its best before the coaches arrive. After it the hills ' +
+        'release you onto the flat, and from Pali the road is straight all the way.',
+      'The arrival is the other advantage of travelling west. Mehrangarh is floodlit after dark ' +
+        'and visible from a long way out, so even a late run finishes well.',
+    ],
+    tips: [
+      {
+        title: 'Ranakpur early beats Ranakpur late',
+        body:
+          'Leaving Udaipur at eight puts you at the temple inside visiting hours with the light ' +
+          'still soft and the car park half empty.',
+      },
+      {
+        title: 'The hard driving is done in the first ninety minutes',
+        body:
+          'Once past Gogunda the rest is easy highway, which makes this the better direction if ' +
+          'anyone in the car gets travel sick.',
+      },
+      {
+        title: 'A late arrival is fine here',
+        body:
+          'Unlike the reverse trip, finishing after dark costs you nothing — the last two hours ' +
+          'are flat, straight road.',
+      },
+    ],
+    stops: [
+      { name: 'Gogunda', note: 'The climb out of the Udaipur valley' },
+      { name: 'Ranakpur', note: 'Best visited on this direction, in the morning' },
+      { name: 'Pali', note: 'Back on the flat; the usual lunch halt' },
+    ],
+    faqs: [
+      {
+        q: 'Is it better to do Ranakpur from Udaipur or from Jodhpur?',
+        a:
+          'From Udaipur. Travelling north you reach the temple within the first couple of hours, ' +
+          'which lands you comfortably inside the midday visiting window with the rest of the ' +
+          'drive still easy.',
+      },
+      {
+        q: 'How long does the hill section last?',
+        a:
+          'Roughly the first ninety minutes out of Udaipur. After Gogunda the road straightens out ' +
+          'and stays flat through Pali into Jodhpur.',
+      },
+    ],
+  },
+
+  // ─────────────────────────── Jaipur ↔ Udaipur ──────────────────────────
+  'jaipur-to-udaipur': {
+    lede:
+      'The longest of our Rajasthan routes, and the one with the best single stop on it: ' +
+      'Chittorgarh, the largest fort in India, sits directly on the road.',
+    metaHook:
+      'NH-48 through Ajmer, Bhilwara and Chittorgarh — the biggest fort in India is right on the way.',
+    road: [
+      'This is NH-48 almost the whole way — Jaipur to Kishangarh, round Ajmer, then south through ' +
+        'Bhilwara and Chittorgarh before the final run into Udaipur. Four lanes, well surfaced and ' +
+        'quick, but it is a long day in the car and worth starting early.',
+      'Chittorgarh is the reason to leave at seven rather than ten. The fort covers an entire ' +
+        'plateau above the town — you drive up into it — and it is big enough that an hour is a ' +
+        'glance and three hours is a visit. Nothing else on this road competes with it.',
+      'Past Chittorgarh the landscape softens into the hills around Udaipur, and the approach ' +
+        'through Debari brings you in near the lakes rather than through the newer outskirts.',
+    ],
+    tips: [
+      {
+        title: 'Start at 7am and Chittorgarh becomes possible',
+        body:
+          'It is the difference between driving past a famous fort and actually seeing it. Later ' +
+          'than nine and you will be choosing between the fort and arriving in daylight.',
+      },
+      {
+        title: 'This one deserves the bigger car',
+        body:
+          'It is the longest route on this page. If there are four of you with luggage, the extra ' +
+          'per kilometre for a sedan or SUV buys a noticeably better day.',
+      },
+      {
+        title: 'Pushkar is an option, but not with Chittorgarh',
+        body:
+          'Both detours on the same day makes for a very long one. Most people pick Chittorgarh ' +
+          'going south and save Pushkar for the return.',
+      },
+    ],
+    stops: [
+      { name: 'Kishangarh', note: 'Marble yards, and the Pushkar turn-off beyond' },
+      { name: 'Bhilwara', note: 'Textile city, the natural halfway halt' },
+      { name: 'Chittorgarh', note: 'The largest fort in India, on a plateau right beside the highway' },
+      { name: 'Debari', note: 'The gateway into Udaipur, close to the lakes' },
+    ],
+    faqs: [
+      {
+        q: 'Can I see Chittorgarh Fort on the way from Jaipur to Udaipur?',
+        a:
+          'Yes — it is the standard stop on this route and the fort is immediately off the ' +
+          'highway. Leave Jaipur by 7am to have two or three hours there and still reach Udaipur ' +
+          'in daylight. Mention the stop when booking so the car is scheduled for the day.',
+      },
+      {
+        q: 'Is Jaipur to Udaipur too far for one day by cab?',
+        a:
+          'No, it is comfortably a single day on good four-lane highway, and most people also fit ' +
+          'in Chittorgarh. It is long enough, though, that an early start matters more here than ' +
+          'on any other route we run in Rajasthan.',
+      },
+      {
+        q: 'Should I break the journey at Bhilwara?',
+        a:
+          'Only if you want to. Bhilwara is a convenient lunch halt roughly halfway and we serve ' +
+          'the city, so an overnight stop can be arranged — but the drive does not require it.',
+      },
+    ],
+  },
+
+  'udaipur-to-jaipur': {
+    lede:
+      'Northbound you get the hills out of the way first, and Chittorgarh arrives early enough in ' +
+      'the day to be a real visit rather than a glance from the car park.',
+    metaHook:
+      'Chittorgarh within the first two hours, then fast NH-48 through Bhilwara and Ajmer into Jaipur.',
+    road: [
+      'The road climbs gently out of Udaipur and reaches Chittorgarh inside the first couple of ' +
+        'hours — which is the best argument for doing this route in this direction. You can be on ' +
+        'the fort plateau by mid-morning with the whole highway still ahead of you.',
+      'After that it is sustained NH-48: Bhilwara, then the long run up to Ajmer and Kishangarh. ' +
+        'Fast, straightforward, and busy with freight. Pushkar is a short detour near the ' +
+        'three-quarter mark if the day is going well.',
+      'The last obstacle is Jaipur itself. The city has grown out along this highway, so the final ' +
+        'half hour is traffic rather than road, and the airport is on the far side of it.',
+    ],
+    tips: [
+      {
+        title: 'Chittorgarh first, then decide about Pushkar',
+        body:
+          'Taking the fort early leaves the option open. Trying to fix both before you leave ' +
+          'usually means doing neither properly.',
+      },
+      {
+        title: 'Allow for Jaipur, not for the highway',
+        body:
+          'The NH-48 part of this trip is predictable. The last twenty kilometres into the city, ' +
+          'especially in the evening, are not.',
+      },
+      {
+        title: 'Going on to Delhi?',
+        body:
+          'Plenty of people run Udaipur to Jaipur one day and Jaipur to Delhi the next. Keeping ' +
+          'the same car for both is usually cheaper than two separate one way bookings.',
+      },
+    ],
+    stops: [
+      { name: 'Chittorgarh', note: 'Early on this direction — the best time to see it' },
+      { name: 'Bhilwara', note: 'Halfway, and a city we serve' },
+      { name: 'Ajmer', note: 'Dargah, with Pushkar a little further' },
+      { name: 'Kishangarh', note: 'Last stop before the Jaipur approach' },
+    ],
+    faqs: [
+      {
+        q: 'Is Chittorgarh better seen going to Udaipur or coming from it?',
+        a:
+          'Coming from Udaipur. The fort is only a couple of hours up the road, so you arrive ' +
+          'mid-morning with energy and daylight to spare, instead of reaching it tired in the ' +
+          'afternoon.',
+      },
+      {
+        q: 'How long does Udaipur to Jaipur take by taxi?',
+        a:
+          'It is the longest Rajasthan route we run, on good highway throughout. Add whatever ' +
+          'time you spend at Chittorgarh or Pushkar, and allow extra for Jaipur traffic at the ' +
+          'end — the city approach is slower than the highway that precedes it.',
+      },
+    ],
+  },
+
+  // ──────────────────────────── Jaipur ↔ Kota ────────────────────────────
+  'jaipur-to-kota': {
+    lede:
+      'A short, straight run south through Tonk, and a trip booked far more often by parents than ' +
+      'by tourists — Kota is where half of India goes to study.',
+    metaHook: 'South through Tonk to the Chambal. The admission-season route, and a half-day drive.',
+    road: [
+      'The road leaves Jaipur southwards and settles quickly into easy two- and four-lane driving ' +
+        'through Tonk, which is the one town of any size on the way and the usual tea stop. There ' +
+        'is nothing difficult about this drive; it is among the shortest intercity trips we run in ' +
+        'Rajasthan.',
+      'Kota announces itself with the Chambal — a proper river after hours of dry country — and ' +
+        'then with the coaching district, a dense grid of institutes and hostels that keeps this ' +
+        'route busy in admission season and again at every break in the academic calendar.',
+      'Kota also sits on the Delhi–Mumbai Expressway corridor, so if your journey continues north ' +
+        'or south afterwards there are now far quicker onward options than there were a few years ' +
+        'ago.',
+    ],
+    tips: [
+      {
+        title: 'Admission season books out early',
+        body:
+          'Late spring and the start of the academic year are the busiest weeks on this route, ' +
+          'often with luggage for a year. Book a day or two ahead and ask for a sedan or SUV.',
+      },
+      {
+        title: 'Give the hostel or institute name',
+        body:
+          'The coaching area is large and the landmarks are institute names rather than streets. ' +
+          'The name saves a lot of circling at the end.',
+      },
+      {
+        title: 'Easy as a same-day return',
+        body:
+          'It is short enough to go, deliver or collect somebody, and come back the same day — ' +
+          'which is cheaper as one round trip than as two one way bookings.',
+      },
+    ],
+    stops: [
+      { name: 'Tonk', note: 'The halfway town; tea and a stretch' },
+      { name: 'Chambal bridge', note: 'First real river on the route, just outside Kota' },
+    ],
+    faqs: [
+      {
+        q: 'Is Jaipur to Kota a good route for a same-day return?',
+        a:
+          'Yes — it is one of the shortest intercity runs we operate, and plenty of parents do it ' +
+          'as a single day with a few hours in Kota. Booked as a round trip it costs less than two ' +
+          'separate one way drops.',
+      },
+      {
+        q: 'Can the driver help with luggage to a hostel?',
+        a:
+          'Drivers will help you load and unload. For admission season, when there is a term\'s ' +
+          'worth of luggage, book a sedan or SUV rather than a hatchback — the boot is the ' +
+          'constraint, not the seats.',
+      },
+    ],
+  },
+
+  'kota-to-jaipur': {
+    lede:
+      'The reverse of the student run: a quick drive north through Tonk, and usually timed around ' +
+      'a train, a flight or the start of a holiday.',
+    metaHook: 'North through Tonk to Jaipur — timed for trains, flights and the end of term.',
+    road: [
+      'Out of Kota the traffic thins as soon as the coaching district is behind you, and the road ' +
+        'north through Tonk is straightforward all the way. There are no hills, no ghats and ' +
+        'nothing that typically goes wrong.',
+      'What varies is the end. If you are heading for Jaipur railway station or the airport, the ' +
+        'city traffic is the only part of the trip worth planning around, and in the evening it ' +
+        'can add a surprising amount to an otherwise quick journey.',
+      'It is also a common first leg: Kota to Jaipur one day, Jaipur to Delhi or Udaipur the next. ' +
+        'Keeping the same car for both is usually the cheaper arrangement.',
+    ],
+    tips: [
+      {
+        title: 'Flying or catching a train? Say so when you book',
+        body:
+          'The driver will start earlier and take the ring road rather than the city centre. ' +
+          'Jaipur airport is not on this side of town.',
+      },
+      {
+        title: 'End of term is the busy window',
+        body:
+          'When the coaching institutes break, demand on this route spikes for a few days in both ' +
+          'directions. Book ahead rather than on the morning.',
+      },
+      {
+        title: 'Continuing onward?',
+        body:
+          'Say where you are going after Jaipur. A single booking covering both legs is normally ' +
+          'cheaper than two one way trips arranged separately.',
+      },
+    ],
+    stops: [{ name: 'Tonk', note: 'The one substantial halt between the two cities' }],
+    faqs: [
+      {
+        q: 'How early should I leave Kota for a flight from Jaipur?',
+        a:
+          'Allow the driving time plus a clear hour for Jaipur, then the airport buffer on top. ' +
+          'The highway is reliable; the city at the end is what catches people out.',
+      },
+      {
+        q: 'Can I book Kota to Jaipur and then Jaipur to Delhi together?',
+        a:
+          'Yes, and it is usually cheaper than booking each leg separately. Tell us the full plan ' +
+          'and the same car and driver can cover both days.',
+      },
+    ],
+  },
+
+  // ──────────────────────────── Mumbai ↔ Pune ────────────────────────────
+  'mumbai-to-pune': {
+    lede:
+      'India\'s busiest intercity drive, and since May 2026 a measurably quicker one — the new ' +
+      'link on the expressway bypasses the Khandala ghat that used to decide how long this trip took.',
+    metaHook:
+      'Mumbai–Pune Expressway with the 2026 Missing Link bypassing the ghat. Avoid Friday evening.',
+    road: [
+      'The trip has three parts, and only the middle one is the expressway. Getting out of Mumbai ' +
+        'comes first — through Vashi and Panvel if you are starting south, or down the Eastern ' +
+        'Express Highway if you are starting north — and on a bad morning that can take as long as ' +
+        'the expressway itself.',
+      'Then the Mumbai–Pune Expressway proper: six lanes, tolled, cars only, and genuinely fast. ' +
+        'Its one historic weakness was the Khandala–Lonavala ghat section, a winding descent that ' +
+        'congested in the monsoon and after accidents. The Missing Link, opened on 1 May 2026, ' +
+        'bypasses that stretch with tunnels and a bridge and takes roughly twenty to thirty ' +
+        'minutes off the run.',
+      'The last part is Pune, which has its own traffic. Whether you are going to Hinjewadi, ' +
+        'Kothrud or the station changes the final half hour considerably, so it is worth naming ' +
+        'the area rather than just the city.',
+    ],
+    tips: [
+      {
+        title: 'Friday evening and Sunday evening are the two worst windows',
+        body:
+          'Weekend traffic out of Mumbai on a Friday and back from Pune on a Sunday is heavy ' +
+          'enough to undo everything the expressway gives you. Mid-morning on either day is far ' +
+          'better.',
+      },
+      {
+        title: 'Khopoli is the one good halt',
+        body:
+          'The food plazas around Khopoli are the natural break, and the last comfortable stop ' +
+          'before the hills. Lonavala is close to the exit if you want chikki.',
+      },
+      {
+        title: 'In heavy monsoon, allow for the old road',
+        body:
+          'When visibility closes in on the ghats the expressway can slow or restrict traffic, and ' +
+          'the old highway through Khopoli becomes the fallback. Budget extra time in July and ' +
+          'August.',
+      },
+    ],
+    stops: [
+      { name: 'Khopoli', note: 'Food plazas — the standard halfway halt' },
+      { name: 'Lonavala', note: 'Just off the expressway; chikki and fudge' },
+    ],
+    faqs: [
+      {
+        q: 'How long does a Mumbai to Pune cab take now?',
+        a:
+          'The expressway section is quick and the Missing Link that opened in May 2026 saves ' +
+          'another twenty to thirty minutes by bypassing the Khandala ghat. What decides your ' +
+          'total time is the city at each end — getting out of Mumbai and across Pune — not the ' +
+          'highway in between.',
+      },
+      {
+        q: 'Is the expressway toll included in the fare?',
+        a:
+          'On the All Inclusive fare, yes. On the Best Price fare you pay toll to the driver as you ' +
+          'pass the plaza. Either way it is shown before you confirm, and the per-kilometre rate ' +
+          'is the same.',
+      },
+      {
+        q: 'Can I book a one way Mumbai to Pune drop?',
+        a:
+          'Yes, and it is our most frequent one way route — you pay for your distance only, with ' +
+          'no return charge. Cars run in both directions all day, so short notice is rarely a ' +
+          'problem.',
+      },
+    ],
+  },
+
+  'pune-to-mumbai': {
+    lede:
+      'Quick on the expressway, slow at the end. On this direction the single most useful thing ' +
+      'you can tell the driver is which part of Mumbai you are going to.',
+    metaHook:
+      'Fast on the expressway, then Mumbai. Name your suburb — and leave early for a flight.',
+    road: [
+      'Pune clears reasonably quickly outside peak hours, and the expressway begins soon after. ' +
+        'The Missing Link, open since May 2026, means the climb through the old Khandala ghat is no ' +
+        'longer part of the trip — a change you notice most in the monsoon, when that section used ' +
+        'to be the bottleneck.',
+      'The expressway ends well outside Mumbai, and everything after that is city. Navi Mumbai and ' +
+        'the eastern suburbs are close; Bandra, Andheri and the western suburbs are another forty ' +
+        'minutes to an hour beyond, and the airport sits between them. A trip to Vashi and a trip ' +
+        'to Borivali are not the same journey.',
+      'For a flight this matters more than anything about the highway. Drivers who do this run ' +
+        'regularly treat the expressway as the predictable part and Mumbai as the part that needs ' +
+        'the buffer.',
+    ],
+    tips: [
+      {
+        title: 'Say the suburb, not just "Mumbai"',
+        body:
+          'The last leg varies by up to an hour depending on whether you are stopping in Navi ' +
+          'Mumbai or crossing to the western suburbs. The driver routes accordingly.',
+      },
+      {
+        title: 'For an international flight, leave Pune early',
+        body:
+          'Allow the expressway time plus a generous hour and a half for Mumbai, then the airport ' +
+          'buffer. Sunday evenings especially.',
+      },
+      {
+        title: 'Sunday evening is the one to avoid',
+        body:
+          'The whole of Pune seems to return to Mumbai at the same time. Leaving in the morning or ' +
+          'after 9pm is a different trip entirely.',
+      },
+    ],
+    stops: [
+      { name: 'Lonavala', note: 'Early enough on this direction for a proper breakfast stop' },
+      { name: 'Khopoli', note: 'Last halt before the Mumbai approach' },
+    ],
+    faqs: [
+      {
+        q: 'What time should I leave Pune for a flight from Mumbai airport?',
+        a:
+          'Count the expressway as predictable and Mumbai as not. Allow an hour and a half for the ' +
+          'city on top of the driving time, more on a Sunday evening, and then the usual check-in ' +
+          'buffer. Tell us the terminal when you book.',
+      },
+      {
+        q: 'Does the cab drop at Navi Mumbai or central Mumbai for the same fare?',
+        a:
+          'The fare is charged on the distance actually driven, so a Navi Mumbai drop costs less ' +
+          'than one to the western suburbs. That is also why the address matters at booking time ' +
+          'rather than on arrival.',
+      },
+    ],
+  },
+
+  // ───────────────────────── Ahmedabad ↔ Udaipur ─────────────────────────
+  'ahmedabad-to-udaipur': {
+    lede:
+      'The easiest border crossing in this part of the country: good highway the whole way, ' +
+      'Gujarat behind you by lunch and the lakes of Udaipur by evening.',
+    metaHook: 'NH-48 through Himatnagar and Shamlaji into Rajasthan — comfortably a half-day drive.',
+    road: [
+      'This is NH-48 from end to end — the same highway that runs on south to Mumbai and north to ' +
+        'Delhi. Out of Ahmedabad it passes Himatnagar, then climbs gently through the hills around ' +
+        'Shamlaji, where the old stone temple beside the road is the traditional stop.',
+      'The Gujarat–Rajasthan border near Ratanpur is routine — a check post and a change in the ' +
+        'look of the villages. After it the road runs through the southern Aravallis to Debari and ' +
+        'into Udaipur close to the lakes.',
+      'There is nothing technical about this drive and no stretch that needs a big car. It is one ' +
+        'of the few intercity routes here that is genuinely comfortable to start after breakfast ' +
+        'rather than at dawn.',
+    ],
+    tips: [
+      {
+        title: 'Shamlaji is the stop worth making',
+        body:
+          'The temple sits right beside the highway at roughly the halfway point, and the hill ' +
+          'country around it is the prettiest part of the drive.',
+      },
+      {
+        title: 'Interstate tax is a real line, not a surprise',
+        body:
+          'Crossing between Gujarat and Rajasthan means a state tax. On the All Inclusive fare it ' +
+          'is in your quote; on Best Price the driver pays it at the post and it is on your bill.',
+      },
+      {
+        title: 'Going on to Jodhpur or Jaipur?',
+        body:
+          'Udaipur is the usual first night of a longer Rajasthan trip. Booking the legs together ' +
+          'keeps the same driver and generally costs less than arranging each one separately.',
+      },
+    ],
+    stops: [
+      { name: 'Himatnagar', note: 'First substantial town out of Ahmedabad' },
+      { name: 'Shamlaji', note: 'Old temple beside the highway, in the hills — the natural halfway halt' },
+      { name: 'Ratanpur', note: 'The Gujarat–Rajasthan border post' },
+    ],
+    faqs: [
+      {
+        q: 'Is there a state tax on an Ahmedabad to Udaipur cab?',
+        a:
+          'Yes — the trip crosses from Gujarat into Rajasthan, so interstate tax applies. It is ' +
+          'included upfront on the All Inclusive fare, or paid by the driver at the post and shown ' +
+          'on your bill on the Best Price fare. Either way you see it before you confirm.',
+      },
+      {
+        q: 'Is Ahmedabad to Udaipur a comfortable one-day drive?',
+        a:
+          'Very. It is four-lane highway nearly throughout with one gentle hill section near ' +
+          'Shamlaji, and short enough that a mid-morning start still gets you to Udaipur for the ' +
+          'evening.',
+      },
+      {
+        q: 'Do I need an SUV for this route?',
+        a:
+          'No. The road is good the whole way and a hatchback or sedan is fine. Choose a larger ' +
+          'car for space and luggage, not for the road.',
+      },
+    ],
+  },
+
+  'udaipur-to-ahmedabad': {
+    lede:
+      'Southbound the drive gets flatter and busier as it goes: hills at the start, the border in ' +
+      'the middle, and Ahmedabad\'s traffic at the end.',
+    metaHook: 'Down NH-48 past Shamlaji and Himatnagar — easy highway, with city traffic at the finish.',
+    road: [
+      'Leaving Udaipur you are in the Aravallis for the first stretch, then through the border near ' +
+        'Ratanpur and into the hill country around Shamlaji. This is the good part of the drive and ' +
+        'it comes early.',
+      'From Himatnagar onwards the road flattens and the traffic thickens — this is the approach to ' +
+        'one of the busiest cities in western India, and the last hour behaves accordingly. ' +
+        'Ahmedabad is large, so the destination within it changes the final leg more than anything ' +
+        'on the highway does.',
+      'If you are connecting onward, Ahmedabad is well placed: Vadodara, Surat and Mumbai are all ' +
+        'on the same NH-48 running south, and the expressway corridor beside it has made those ' +
+        'legs much quicker than they used to be.',
+    ],
+    tips: [
+      {
+        title: 'Name the area in Ahmedabad',
+        body:
+          'SG Highway, the old city and the airport are all quite different final approaches. ' +
+          'Giving the area at booking time saves the guesswork.',
+      },
+      {
+        title: 'Flying out? Leave Udaipur in the morning',
+        body:
+          'The highway is reliable but the city at the end is not, and Ahmedabad airport is inside ' +
+          'the traffic rather than outside it.',
+      },
+      {
+        title: 'Shamlaji still works as the halfway stop',
+        body:
+          'It falls a little earlier on this direction, which makes it a better breakfast halt ' +
+          'than a lunch one.',
+      },
+    ],
+    stops: [
+      { name: 'Ratanpur', note: 'The border post, early on this direction' },
+      { name: 'Shamlaji', note: 'Temple and hill country — the usual halt' },
+      { name: 'Himatnagar', note: 'Where the road flattens and the traffic begins' },
+    ],
+    faqs: [
+      {
+        q: 'How long does Udaipur to Ahmedabad take by taxi?',
+        a:
+          'It is a half-day drive on good four-lane highway. The variable is Ahmedabad itself — ' +
+          'the last hour into the city can add significantly at peak times, so plan the arrival ' +
+          'rather than the departure.',
+      },
+      {
+        q: 'Can the cab drop me at Ahmedabad airport?',
+        a:
+          'Yes. Mention the terminal when you book. Allow extra time in the evening peak, because ' +
+          'the airport approach is through city traffic, not around it.',
+      },
+    ],
+  },
+
+  // ───────────────────────── Ahmedabad ↔ Mumbai ──────────────────────────
+  'ahmedabad-to-mumbai': {
+    lede:
+      'The long one — and a markedly better drive than it was two years ago. Expressway now runs ' +
+      'almost the whole way to Navsari; the old highway only takes over for the final run into Mumbai.',
+    metaHook:
+      'Expressway as far as Navsari via Vadodara and Surat, then NH-48 into Mumbai. A full day either way.',
+    road: [
+      'The first part is the Ahmedabad–Vadodara Expressway, which has been there for years and is ' +
+        'still one of the better roads in the country. What has changed is what comes after it: ' +
+        'the Vadodara–Navsari stretch of the Delhi–Mumbai Expressway is now open to traffic, so ' +
+        'the run down past Bharuch and Surat can be done on expressway rather than on the old ' +
+        'four-lane NH-48.',
+      'South of Navsari the expressway is still being built — the packages towards Vapi have been ' +
+        'reported as running to 2028 — so the last part of the trip returns to NH-48 through Vapi ' +
+        'and Palghar. That is also where the time goes: the final stretch into Mumbai is the ' +
+        'slowest part of the day by a wide margin.',
+      'Count on a full day whichever way you do it. The Narmada bridge at Bharuch and the Surat ' +
+        'food stops are the natural breaks, and an overnight or pre-dawn start is genuinely worth ' +
+        'considering, because it puts the Mumbai approach before the city wakes up.',
+    ],
+    tips: [
+      {
+        title: 'Start before dawn',
+        body:
+          'It is the one decision that changes this trip. Leaving Ahmedabad at 4 or 5am means ' +
+          'reaching the Mumbai outskirts before the worst of it, instead of arriving into the ' +
+          'evening peak.',
+      },
+      {
+        title: 'Toll on this route is substantial',
+        body:
+          'Two expressways and a long stretch of national highway. On the All Inclusive fare it is ' +
+          'in the quote; on Best Price you will be paying at plazas through the day.',
+      },
+      {
+        title: 'Take the bigger car',
+        body:
+          'This is the longest route on this page by some distance. For four passengers with ' +
+          'luggage, a sedan or SUV is worth the extra per kilometre.',
+      },
+    ],
+    stops: [
+      { name: 'Vadodara', note: 'End of the first expressway; good breakfast stop' },
+      { name: 'Bharuch', note: 'The Narmada crossing' },
+      { name: 'Surat', note: 'The obvious lunch halt, and a city we serve' },
+      { name: 'Vapi', note: 'Back on NH-48; last stop before the Mumbai traffic' },
+    ],
+    faqs: [
+      {
+        q: 'Is the Ahmedabad to Mumbai expressway finished?',
+        a:
+          'Not entirely. The Ahmedabad–Vadodara Expressway and the Vadodara–Navsari section of the ' +
+          'Delhi–Mumbai Expressway are open, which covers most of the distance. The stretch south ' +
+          'of Navsari towards Vapi is still under construction, so the final run into Mumbai is on ' +
+          'NH-48.',
+      },
+      {
+        q: 'How long does an Ahmedabad to Mumbai cab take?',
+        a:
+          'A full day. The expressway portion is fast and predictable; the last few hours through ' +
+          'Vapi, Palghar and into Mumbai are not, and they are what decide your arrival time. A ' +
+          'pre-dawn start is the usual answer.',
+      },
+      {
+        q: 'Is a one way Ahmedabad to Mumbai drop available?',
+        a:
+          'Yes, charged for the distance travelled only with no return leg added. It is a long ' +
+          'single-day drive, so tell us the pickup time when you book and the driver will plan the ' +
+          'breaks around it.',
+      },
+    ],
+  },
+
+  'mumbai-to-ahmedabad': {
+    lede:
+      'Getting out of Mumbai is the first hurdle and the most uncertain part of the day. Once past ' +
+      'Vapi the expressway takes over and the rest is straightforward.',
+    metaHook:
+      'Out through Palghar and Vapi, then expressway from Navsari through Surat and Vadodara.',
+    road: [
+      'The trip begins with the part nobody enjoys: north out of Mumbai on the Western Express ' +
+        'Highway and NH-48 through Vasai and Palghar. In the morning peak this can take hours, and ' +
+        'it is the reason this route is so often started before sunrise.',
+      'From around Navsari the Delhi–Mumbai Expressway is open, and the character of the day ' +
+        'changes — fast, access-controlled driving through Surat and Bharuch to Vadodara, then the ' +
+        'older Ahmedabad–Vadodara Expressway for the last leg.',
+      'Which means the hard driving is front-loaded. Once you are on the expressway the remaining ' +
+        'hours are easy, and arrival in Ahmedabad is simply a matter of which part of the city you ' +
+        'are going to.',
+    ],
+    tips: [
+      {
+        title: 'Leave Mumbai before 6am',
+        body:
+          'The difference between a 5am and an 9am departure is not an hour — it is closer to ' +
+          'three, all of it spent inside Mumbai and Palghar.',
+      },
+      {
+        title: 'Say where in Mumbai you are starting',
+        body:
+          'A pickup in Borivali and one in Navi Mumbai are very different beginnings to this trip, ' +
+          'and the distance you pay for reflects that.',
+      },
+      {
+        title: 'Break at Surat or Vadodara',
+        body:
+          'Both are on the expressway, both are easy to get in and out of, and both are cities we ' +
+          'serve if your plans change.',
+      },
+    ],
+    stops: [
+      { name: 'Vapi', note: 'The end of the slow section' },
+      { name: 'Surat', note: 'First easy halt once the expressway starts' },
+      { name: 'Bharuch', note: 'The Narmada crossing' },
+      { name: 'Vadodara', note: 'Last stop before the Ahmedabad expressway' },
+    ],
+    faqs: [
+      {
+        q: 'What is the best time to leave Mumbai for Ahmedabad by car?',
+        a:
+          'Before 6am, or late at night. The first two or three hours out of Mumbai through Vasai ' +
+          'and Palghar are the slowest part of the whole journey, and beating that traffic is ' +
+          'worth more than anything else you can plan.',
+      },
+      {
+        q: 'Is the whole Mumbai to Ahmedabad route expressway now?',
+        a:
+          'Not the Mumbai end. The expressway is open from around Navsari northwards through Surat ' +
+          'and Vadodara, and the Ahmedabad–Vadodara Expressway completes it — but the stretch from ' +
+          'Mumbai up to Navsari is still NH-48.',
+      },
+    ],
+  },
+
+  // ─────────────────────────── Surat ↔ Mumbai ────────────────────────────
+  'surat-to-mumbai': {
+    lede:
+      'A half-day run down the coast, and one of the most frequently booked routes in Gujarat. ' +
+      'The driving is easy; the arrival into Mumbai is what needs planning.',
+    metaHook: 'Down NH-48 through Vapi and Palghar. Name your suburb and allow for the Mumbai approach.',
+    road: [
+      'Surat to Vapi is quick, with the newer expressway corridor open for part of it. The road is ' +
+        'busy with freight heading for Mumbai\'s ports, but it moves.',
+      'From Vapi the route is NH-48 through Palghar and Vasai, and this is where the day slows ' +
+        'down. The expressway south of Navsari is still under construction, so there is no way ' +
+        'around the old highway yet, and the closer you get to Mumbai the more it behaves like a ' +
+        'city road.',
+      'Where you are going within Mumbai then matters a great deal. Borivali and the western ' +
+        'suburbs come up first; south Mumbai or Navi Mumbai can add another hour beyond that.',
+    ],
+    tips: [
+      {
+        title: 'Aim to reach Vasai before 4pm',
+        body:
+          'The evening peak on the northern approach is the single biggest delay on this route. ' +
+          'An early-afternoon arrival is a much shorter trip than a 6pm one.',
+      },
+      {
+        title: 'Give the suburb, not just the city',
+        body:
+          'The difference between a Borivali drop and a Colaba drop is substantial in both time ' +
+          'and distance, and the fare is charged on distance driven.',
+      },
+      {
+        title: 'Business trips do well as a round trip',
+        body:
+          'It is short enough to go down, do a day\'s work and come back. Booked as a round trip ' +
+          'that costs less than two one way drops.',
+      },
+    ],
+    stops: [
+      { name: 'Vapi', note: 'The usual halfway halt' },
+      { name: 'Palghar', note: 'Where the Mumbai approach really begins' },
+    ],
+    faqs: [
+      {
+        q: 'How long does a Surat to Mumbai cab take?',
+        a:
+          'Roughly a half-day, but the Mumbai half is the uncertain one. Surat to Vapi is quick; ' +
+          'Vapi to your actual address depends on the time of day and which part of Mumbai you ' +
+          'are going to.',
+      },
+      {
+        q: 'Can I book a Surat to Mumbai airport drop?',
+        a:
+          'Yes, and it is a common booking. Tell us the terminal and the flight time — on this ' +
+          'route the driver will want to leave earlier than the raw driving time suggests, because ' +
+          'the northern approach to Mumbai is unpredictable in the evening.',
+      },
+    ],
+  },
+
+  'mumbai-to-surat': {
+    lede:
+      'Easier than the reverse, as long as you start early: once Palghar is behind you the rest of ' +
+      'the drive to Surat is quick.',
+    metaHook: 'Early start out of Mumbai, then a fast run up NH-48 and the expressway to Surat.',
+    road: [
+      'Everything difficult about this trip happens in the first two hours. North out of Mumbai ' +
+        'through Vasai and Palghar on NH-48 is slow in the morning peak and can be very slow ' +
+        'indeed, which is why experienced drivers on this route want to leave before six.',
+      'After Vapi the road opens up, with the expressway corridor taking over for part of the ' +
+        'remaining distance, and Surat arrives comfortably within the day.',
+      'Because the slow part is at the start, this direction rewards an early departure more than ' +
+        'almost any other route we run — the same trip can differ by two hours on departure time ' +
+        'alone.',
+    ],
+    tips: [
+      {
+        title: 'Before 6am, or after 10pm',
+        body:
+          'Those are the two windows where the Mumbai–Palghar stretch flows. Anything in between ' +
+          'is a gamble on the day.',
+      },
+      {
+        title: 'Pickup address matters',
+        body:
+          'Starting from the western suburbs puts you on the right road immediately; starting from ' +
+          'Navi Mumbai or south Mumbai adds a leg before the journey proper begins.',
+      },
+      {
+        title: 'Continuing to Ahmedabad or Udaipur?',
+        body:
+          'Surat is on the same corridor. Booking the legs together is usually cheaper than two ' +
+          'separate trips, and you keep the same driver.',
+      },
+    ],
+    stops: [
+      { name: 'Palghar', note: 'The end of the slow section' },
+      { name: 'Vapi', note: 'Where the drive becomes quick' },
+    ],
+    faqs: [
+      {
+        q: 'What time should I leave Mumbai for Surat?',
+        a:
+          'Before 6am if you can, or late at night. The Vasai–Palghar stretch is the whole ' +
+          'difficulty of this route, and clearing it early can save two hours on an otherwise ' +
+          'identical trip.',
+      },
+      {
+        q: 'Is a one way Mumbai to Surat drop cheaper than a round trip?',
+        a:
+          'Yes — a one way booking is charged on the distance you travel with no return leg added. ' +
+          'If you need the car in Surat for a day or two, a round trip or a local package normally ' +
+          'works out better.',
+      },
+    ],
+  },
+};
+
+/** The editorial for a route, or `undefined` when it has none. */
+export function routeCopy(fromSlug: string, toSlug: string): RouteCopy | undefined {
+  return COPY[`${fromSlug}-to-${toSlug}`];
+}
+
+/** How many routes carry hand-written copy — used by a test and worth knowing. */
+export const ROUTES_WITH_COPY = Object.keys(COPY);

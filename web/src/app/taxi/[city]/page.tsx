@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import { JsonLd } from '@/components/JsonLd';
 import { COMPANY } from '@/lib/company';
 import { abs, cityPath, clampDescription, inr, routePath, statePath } from '@/lib/seo';
-import { getCabs, getCities, linkedDestinations, placeQuery } from '@/lib/seo-data';
+import { destinationsByState, getCabs, getCities, linkedDestinations, placeQuery } from '@/lib/seo-data';
 import { bookingLink } from '@/lib/trip-link';
 import { slugify } from '@/lib/seo';
 
@@ -66,6 +66,17 @@ export default async function CityPage({ params }: { params: Promise<Params> }) 
   // Not all 277 others — the ones a person leaving this city is most likely to
   // be going to, which is also the set worth spending link equity on.
   const destinations = linkedDestinations(cities, city, 24);
+
+  /**
+   * Every other city, grouped by state.
+   *
+   * The two dozen above are the curated ones; this is the rest, and it is what
+   * makes the whole set crawlable. Without it, 76,600 of the 77,006 route
+   * pages had no link pointing at them from anywhere — they worked, but only
+   * if you already knew the URL.
+   */
+  const allDestinations = destinationsByState(cities, city);
+  const destinationCount = allDestinations.reduce((n, g) => n + g.cities.length, 0);
   const stateSlug = city.state ? slugify(city.state) : '';
   const inState = cities.filter((c) => c.slug !== city.slug && c.state === city.state).slice(0, 20);
   const url = abs(cityPath(city.slug));
@@ -184,6 +195,47 @@ export default async function CityPage({ params }: { params: Promise<Params> }) 
                 </li>
               ))}
             </ul>
+          </div>
+        </section>
+      )}
+
+      {destinationCount > 0 && (
+        <section className="py-12">
+          <div className="mx-auto max-w-5xl px-4">
+            <h2 className="text-2xl font-bold">Every cab route from {city.name}</h2>
+            <p className="mt-2 text-sm text-muted">
+              We price a trip from {city.name} to all {destinationCount} cities below, each with its
+              own distance, drive time and fare. Open a state to see its routes.
+            </p>
+            {/* Collapsed, but every link is in the HTML either way — which is
+                the point: this is how a crawler reaches the route pages that
+                are not in the curated list above. */}
+            <div className="mt-6 divide-y divide-hairline/60">
+              {allDestinations.map((group) => (
+                <details key={group.state} className="group py-3" open={group.state === city.state}>
+                  <summary className="cursor-pointer list-none font-semibold">
+                    {group.state}
+                    <span className="ml-2 text-sm font-normal text-muted">
+                      {group.cities.length}
+                    </span>
+                    <span className="float-right text-muted transition group-open:rotate-45">+</span>
+                  </summary>
+                  <ul className="mt-3 flex flex-wrap gap-2">
+                    {group.cities.map((d) => (
+                      <li key={d.slug}>
+                        <Link
+                          href={routePath(city.slug, d.slug)}
+                          aria-label={`${city.name} to ${d.name} cab`}
+                          className="inline-block rounded-full bg-sunken px-3 py-1.5 text-sm transition hover:bg-hairline"
+                        >
+                          {d.name}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              ))}
+            </div>
           </div>
         </section>
       )}

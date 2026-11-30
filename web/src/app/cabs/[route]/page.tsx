@@ -2,7 +2,9 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { JsonLd } from '@/components/JsonLd';
+import { RouteStory } from '@/components/RouteStory';
 import { COMPANY } from '@/lib/company';
+import { routeCopy } from '@/lib/route-copy';
 import { abs, clampDescription, cityPath, inr, parseRouteSlug, routePath } from '@/lib/seo';
 import {
   getCabs,
@@ -70,10 +72,22 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   const time = facts ? humanDuration(facts.durationSeconds) : '';
 
   const title = `${from.name} to ${to.name} Cab — One Way & Round Trip Taxi`;
+
+  /**
+   * A route with hand-written copy gets a hand-written snippet too.
+   *
+   * The generic sentence below is word-for-word identical on tens of thousands
+   * of pages, which is precisely the kind of result nobody clicks. Where there
+   * is something specific to say about the road, it goes early enough in the
+   * string to survive the 158-character clamp.
+   */
+  const copy = routeCopy(from.slug, to.slug);
   const description = clampDescription(
-    `Book a ${from.name} to ${to.name} cab at a fixed per-kilometre fare.` +
-      (km ? ` About ${km}${time ? `, ${time} by road` : ''}.` : '') +
-      ' Choose a hatchback, sedan or SUV. Verified drivers, no hidden charges, free cancellation before pickup.',
+    copy?.metaHook
+      ? `${from.name} to ${to.name} cab${km ? `, ${km}${time ? ` in about ${time}` : ''}` : ''}. ${copy.metaHook}`
+      : `Book a ${from.name} to ${to.name} cab at a fixed per-kilometre fare.` +
+          (km ? ` About ${km}${time ? `, ${time} by road` : ''}.` : '') +
+          ' Choose a hatchback, sedan or SUV. Verified drivers, no hidden charges, free cancellation before pickup.',
   );
   const url = abs(routePath(from.slug, to.slug));
 
@@ -100,6 +114,9 @@ export default async function RoutePage({ params }: { params: Promise<Params> })
   const { from, to } = pair;
   const [facts, cabs, cities] = await Promise.all([getRouteFacts(from, to), getCabs(), getCities()]);
 
+  /** Hand-written editorial, for the handful of routes that have it. */
+  const copy = routeCopy(from.slug, to.slug);
+
   const km = facts ? Math.round(facts.distanceKm) : 0;
   const time = facts ? humanDuration(facts.durationSeconds) : '';
   const url = abs(routePath(from.slug, to.slug));
@@ -117,7 +134,19 @@ export default async function RoutePage({ params }: { params: Promise<Params> })
    */
   const siblings = linkedDestinations(cities, from, 12).filter((c) => c.slug !== to.slug);
 
-  const faqs = [
+  /**
+   * Route-specific questions first, then the generic ones.
+   *
+   * Six of the hand-written entries answer the one way question in terms of
+   * that particular road, which would leave the page carrying two near
+   * identical questions — and a FAQPage schema full of those reads as padding
+   * rather than help. So the generic one steps aside when a specific one has
+   * already covered it.
+   */
+  const storyFaqs = copy?.faqs ?? [];
+  const storyCovers = (topic: RegExp) => storyFaqs.some((f) => topic.test(f.q));
+
+  const genericFaqs = [
     {
       q: `What is the ${from.name} to ${to.name} cab fare?`,
       a:
@@ -145,7 +174,9 @@ export default async function RoutePage({ params }: { params: Promise<Params> })
       q: 'Do I need to pay in advance?',
       a: 'No. You can pay the driver directly at the end of the trip, or pay part of the fare online when booking if you prefer.',
     },
-  ];
+  ].filter((f) => !(/one way/i.test(f.q) && storyCovers(/one way/i)));
+
+  const faqs = [...storyFaqs, ...genericFaqs];
 
   const jsonLd = [
     {
@@ -209,8 +240,13 @@ export default async function RoutePage({ params }: { params: Promise<Params> })
           {from.name} to {to.name} Cab
         </h1>
         <p className="mt-3 max-w-2xl text-muted">
-          Book a one way or round trip taxi from {from.name} to {to.name} at a fixed per-kilometre
-          fare. You pay for the distance you travel — there is no return charge on a one way trip.
+          {copy?.lede ?? (
+            <>
+              Book a one way or round trip taxi from {from.name} to {to.name} at a fixed
+              per-kilometre fare. You pay for the distance you travel — there is no return charge on
+              a one way trip.
+            </>
+          )}
         </p>
 
         {(km > 0 || time) && (
@@ -308,7 +344,14 @@ export default async function RoutePage({ params }: { params: Promise<Params> })
         </section>
       )}
 
-      <section className="py-12">
+      {/* Only the routes somebody has written about. Everywhere else this is
+          absent and the page is exactly what it was. */}
+      {copy && <RouteStory copy={copy} fromName={from.name} toName={to.name} />}
+
+      {/* The hairline exists because the story section above shares this
+          section's background, and two unseparated bands of body-coloured text
+          read as one very long block. */}
+      <section className={copy ? 'border-t border-hairline/60 py-12' : 'py-12'}>
         <div className="mx-auto max-w-5xl px-4">
           <h2 className="text-2xl font-bold">
             {from.name} to {to.name} cab — common questions

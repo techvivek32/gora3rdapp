@@ -32,6 +32,25 @@ export class PlacesController {
     return this.placesService.route(points);
   }
 
+  /**
+   * Distance and time between two points, answered from a permanent cache.
+   *
+   * Built for the website's route pages, of which there are 77,006. The
+   * uncached `route` above still serves the app, with live geometry and
+   * turn-by-turn steps; this one returns three numbers and almost never calls
+   * Google, which is the only way letting a crawler walk the whole set is
+   * affordable.
+   *
+   * `toll=1` adds the Routes API toll lookup. It is off by default on purpose:
+   * that is a second and dearer call, and the long tail of route pages does
+   * not show a toll figure.
+   */
+  @Get('route-summary')
+  @ApiOperation({ summary: 'Cached driving distance/time (+optional toll) between two points' })
+  routeSummary(@Query('points') points: string, @Query('toll') toll?: string) {
+    return this.placesService.routeSummary(points, toll === '1' || toll === 'true');
+  }
+
   // Public for the same reason as `route` above: a guest has to be able to turn
   // the place they picked into coordinates before the fare can be worked out.
   @Get('details')

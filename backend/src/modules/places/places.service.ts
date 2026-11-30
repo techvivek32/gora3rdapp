@@ -1,4 +1,7 @@
 import { Injectable, BadRequestException, Logger } from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import { Model } from 'mongoose';
+import { RouteCache, RouteCacheDocument } from '../../database/schemas/route-cache.schema';
 
 /**
  * Proxies Google Places (Autocomplete + Details) so the API key stays server-side
@@ -7,6 +10,10 @@ import { Injectable, BadRequestException, Logger } from '@nestjs/common';
 @Injectable()
 export class PlacesService {
   private readonly logger = new Logger(PlacesService.name);
+
+  constructor(
+    @InjectModel(RouteCache.name) private routeCacheModel: Model<RouteCacheDocument>,
+  ) {}
 
   private get key(): string {
     const k = process.env.GOOGLE_MAPS_API_KEY;
@@ -167,6 +174,141 @@ export class PlacesService {
       if (e instanceof BadRequestException) throw e;
       this.logger.error(`Directions failed: ${e?.message ?? e}`);
       throw new BadRequestException('Could not compute route.');
+    }
+  }
+
+  /**
+   * Distance, time and (optionally) toll between two points — cached forever.
+   *
+   * This is the website's endpoint, not the app's. A route page needs three
+   * numbers and no geometry, and there are 77,006 of those pages, so every one
+   * of them calling Google on every render is not affordable. `route()` above
+   * stays exactly as it was for navigation, which genuinely does need live
+   * geometry and must not be served from a cache.
+   *
+   * Cache behaviour:
+   *  - the key is the two points rounded and **sorted**, so both directions of
+   *    a city pair share one row and one Google call
+   *  - rows never expire; road distance between two fixed points is not a
+   *    moving figure. Delete a row to force a refresh
+   *  - toll is fetched only when asked for, because it is a second and dearer
+   *    call. A cached row with `tollInr: -1` has never been asked, and will
+   *    fetch and store it the first time somebody does
+   */
+  async routeSummary(pointsRaw: string, wantToll = false) {
+    const coords = this.parsePoints(pointsRaw);
+    if (coords.length !== 2) {
+      throw new BadRequestException('route-summary takes exactly 2 points: "lat,lng;lat,lng"');
+    }
+    const [origin, destination] = coords;
+    const key = this.cacheKey(origin, destination);
+
+    const cached = await this.routeCacheModel.findOne({ key }).lean();
+    if (cached && (!wantToll || cached.tollInr >= 0)) {
+      // Fire and forget: a hit counter must never delay or fail the response.
+      this.routeCacheModel.updateOne({ key }, { $inc: { hits: 1 } }).exec().catch(() => undefined);
+      return {
+        message: 'ok',
+        data: {
+          distanceKm: cached.distanceKm,
+          durationSeconds: cached.durationSeconds,
+          tollInr: Math.max(0, cached.tollInr),
+          cached: true,
+        },
+      };
+    }
+
+    // A row exists but nobody had asked for its toll before. Only that one
+    // call is missing, so do not re-fetch the distance.
+    if (cached) {
+      const tollInr = await this.fetchToll(origin, destination, []);
+      await this.routeCacheModel.updateOne({ key }, { $set: { tollInr } }).catch(() => undefined);
+      return {
+        message: 'ok',
+        data: {
+          distanceKm: cached.distanceKm,
+          durationSeconds: cached.durationSeconds,
+          tollInr,
+          cached: true,
+        },
+      };
+    }
+
+    const basics = await this.fetchDistance(origin, destination);
+    if (!basics) throw new BadRequestException('Could not compute route.');
+    const tollInr = wantToll ? await this.fetchToll(origin, destination, []) : -1;
+
+    // upsert rather than create: two crawlers can ask for the same new pair at
+    // the same moment, and the unique index would reject the loser.
+    await this.routeCacheModel
+      .updateOne(
+        { key },
+        { $set: { distanceKm: basics.distanceKm, durationSeconds: basics.durationSeconds, tollInr } },
+        { upsert: true },
+      )
+      .catch(() => undefined);
+
+    return {
+      message: 'ok',
+      data: {
+        distanceKm: basics.distanceKm,
+        durationSeconds: basics.durationSeconds,
+        tollInr: Math.max(0, tollInr),
+        cached: false,
+      },
+    };
+  }
+
+  /** "lat,lng;lat,lng;..." into points, rejecting anything that is not a number. */
+  private parsePoints(pointsRaw: string): { lat: number; lng: number }[] {
+    return (pointsRaw || '')
+      .split(';')
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .map((p) => {
+        const [lat, lng] = p.split(',').map((x) => Number(x.trim()));
+        if (!isFinite(lat) || !isFinite(lng)) throw new BadRequestException(`Invalid point: ${p}`);
+        return { lat, lng };
+      });
+  }
+
+  /**
+   * Four decimals is about eleven metres — far finer than a city centroid
+   * moves between lookups, and coarse enough that two requests for the same
+   * city agree on one key.
+   */
+  private cacheKey(a: { lat: number; lng: number }, b: { lat: number; lng: number }): string {
+    const fmt = (p: { lat: number; lng: number }) => `${p.lat.toFixed(4)},${p.lng.toFixed(4)}`;
+    return [fmt(a), fmt(b)].sort().join('|');
+  }
+
+  /** Just the two numbers a route page needs. No polyline, no steps. */
+  private async fetchDistance(
+    origin: { lat: number; lng: number },
+    destination: { lat: number; lng: number },
+  ): Promise<{ distanceKm: number; durationSeconds: number } | null> {
+    const url = new URL('https://maps.googleapis.com/maps/api/directions/json');
+    url.searchParams.set('origin', `${origin.lat},${origin.lng}`);
+    url.searchParams.set('destination', `${destination.lat},${destination.lng}`);
+    url.searchParams.set('mode', 'driving');
+    url.searchParams.set('region', 'in');
+    url.searchParams.set('key', this.key);
+
+    try {
+      const res = await fetch(url.toString());
+      const body: any = await res.json();
+      if (body.status !== 'OK') {
+        this.logger.error(`Directions (summary) ${body.status}: ${body.error_message ?? ''}`);
+        return null;
+      }
+      const legs: any[] = body.routes?.[0]?.legs ?? [];
+      const meters = legs.reduce((sum, l) => sum + (l.distance?.value ?? 0), 0);
+      const seconds = legs.reduce((sum, l) => sum + (l.duration?.value ?? 0), 0);
+      if (!meters) return null;
+      return { distanceKm: Math.round((meters / 1000) * 10) / 10, durationSeconds: seconds };
+    } catch (e: any) {
+      this.logger.warn(`Directions (summary) failed: ${e?.message ?? e}`);
+      return null;
     }
   }
 

@@ -157,6 +157,13 @@ export async function getCabs(): Promise<SeoCab[]> {
 const WEEK = DAY * 7;
 
 /**
+ * Route distances are cached permanently by the backend now, so there is no
+ * reason to ask it again every week. This only controls how often this site
+ * re-asks a question whose answer the backend already has written down.
+ */
+const MONTH = DAY * 30;
+
+/**
  * How a city is named when it is handed to the Places proxy — "Jodhpur,
  * Rajasthan".
  *
@@ -200,9 +207,24 @@ export async function getRouteFacts(from: SeoCity, to: SeoCity): Promise<RouteFa
   const [a, b] = await Promise.all([geocodeCity(from), geocodeCity(to)]);
   if (!a || !b) return null;
   const points = `${a.lat},${a.lng};${b.lat},${b.lng}`;
+
+  /**
+   * Toll is a second Google call and a dearer one, so it is asked for only on
+   * routes that touch a city the operator actually serves — the trips someone
+   * might really book. The long tail of pages shows distance and time and no
+   * toll line, which costs one call per pair instead of two.
+   */
+  const wantToll = Boolean(from.served || to.served);
+
+  /**
+   * `route-summary`, not `route`: the backend remembers the answer forever,
+   * keyed on the two points sorted, so both directions of a pair share one
+   * Google call and a rebuild of this site costs nothing. `route` is still
+   * what the app uses for navigation, where live geometry matters.
+   */
   const data = await get<{ distanceKm?: number; durationSeconds?: number; tollInr?: number }>(
-    `/places/route?points=${encodeURIComponent(points)}`,
-    WEEK,
+    `/places/route-summary?points=${encodeURIComponent(points)}${wantToll ? '&toll=1' : ''}`,
+    MONTH,
   );
   const distanceKm = Number(data?.distanceKm);
   if (!distanceKm) return null;
@@ -311,6 +333,65 @@ export function priorityPairs(
     .sort((x, y) => y.score - x.score || x.from.name.localeCompare(y.from.name))
     .slice(0, limit)
     .map(({ from, to }) => ({ from, to }));
+}
+
+/**
+ * Every ordered city pair there is — all 77,006 of them.
+ *
+ * Used by the sitemap and by the city pages' full route index. It is only
+ * string work over a list already in memory: no network, no Maps calls. The
+ * distance for any one of these is fetched when somebody actually opens the
+ * page, and the backend then remembers it forever.
+ *
+ * Sorted by origin then destination so the sitemap chunks are stable between
+ * builds — a URL that keeps moving between sitemap files looks like churn.
+ */
+export function allRoutePairs(cities: SeoCity[]): Array<{ from: SeoCity; to: SeoCity }> {
+  const ordered = [...cities].sort((a, b) => a.slug.localeCompare(b.slug));
+  const out: Array<{ from: SeoCity; to: SeoCity }> = [];
+  for (const from of ordered) {
+    for (const to of ordered) {
+      if (from.slug !== to.slug) out.push({ from, to });
+    }
+  }
+  return out;
+}
+
+/**
+ * Every destination from a city, grouped by state.
+ *
+ * The city page lists the popular two dozen as cards and then this, as one
+ * collapsible block per state. That is what makes the whole set reachable: a
+ * crawler landing on any city page finds a link to all 277 routes out of it,
+ * so every one of the 77,006 pages is two clicks from anywhere on the site.
+ *
+ * `<details>` content is in the HTML whether it is open or not, so collapsing
+ * it costs nothing in crawlability and saves the reader a wall of links.
+ */
+export function destinationsByState(
+  cities: SeoCity[],
+  from: SeoCity,
+): Array<{ state: string; cities: SeoCity[] }> {
+  const map = new Map<string, SeoCity[]>();
+  for (const c of cities) {
+    if (c.slug === from.slug) continue;
+    const state = c.state || 'Other';
+    const list = map.get(state) ?? [];
+    list.push(c);
+    map.set(state, list);
+  }
+  return [...map.entries()]
+    .map(([state, list]) => ({
+      state,
+      cities: list.sort((a, b) => a.name.localeCompare(b.name)),
+    }))
+    .sort((a, b) => {
+      // The city's own state first — those are the trips most likely wanted —
+      // then the rest alphabetically.
+      if (a.state === from.state) return -1;
+      if (b.state === from.state) return 1;
+      return a.state.localeCompare(b.state);
+    });
 }
 
 /**
