@@ -13,6 +13,10 @@ class ErrorMapper {
       case DioExceptionType.connectionTimeout:
       case DioExceptionType.sendTimeout:
       case DioExceptionType.receiveTimeout:
+      // Added in dio 5.9. Because mobile/pubspec.lock is gitignored, every
+      // clean checkout resolves dio to the newest ^5 release, so a missing
+      // case here is a compile error on Android too, not just iOS.
+      case DioExceptionType.transformTimeout:
         return 'Request timed out. Please try again.';
       case DioExceptionType.connectionError:
         return 'Unable to connect. Please check your internet connection.';

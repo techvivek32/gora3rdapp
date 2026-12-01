@@ -80,7 +80,28 @@ class TripTracker {
               enableWakeLock: true,
             ),
           )
-        : const LocationSettings(accuracy: LocationAccuracy.high, distanceFilter: 25);
+        : AppleSettings(
+            accuracy: LocationAccuracy.high,
+            distanceFilter: 25,
+            // iOS counterpart of the Android foreground service above. Without
+            // this the stream is suspended the moment the app is backgrounded,
+            // so a driver who pockets the phone mid-trip ends at ~0 km and the
+            // extra-kilometre charge is billed off a wrong total.
+            //
+            // This works on the plain "While Using the App" grant — it does NOT
+            // need "Always" authorisation — as long as Info.plist declares
+            // UIBackgroundModes=location, which mirrors the deliberate decision
+            // in AndroidManifest.xml not to request ACCESS_BACKGROUND_LOCATION.
+            allowBackgroundLocationUpdates: true,
+            // The blue status-bar pill while tracking in the background. It is
+            // the user-visible disclosure that replaces the Android ongoing
+            // notification, and Apple expects it for this configuration.
+            showBackgroundLocationIndicator: true,
+            // iOS otherwise pauses updates when it decides the device stopped
+            // moving, which silently truncates a trip waiting at a signal.
+            pauseLocationUpdatesAutomatically: false,
+            activityType: ActivityType.automotiveNavigation,
+          );
 
     _sub = Geolocator.getPositionStream(locationSettings: settings).listen(_onPosition, onError: (_) {});
     // Report the running total to the server periodically (and on stop).
