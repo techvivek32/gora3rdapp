@@ -4,6 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/di/injection.dart';
+import '../../../../core/config/app_config.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/services/push_notification_service.dart';
 import '../../../../core/localization/app_translations.dart';
@@ -83,6 +84,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     _alertVehicles = ((user?['alertVehicleTypes'] as List?) ?? []).map((e) => e.toString()).toList();
     _alertTrips = ((user?['alertTripTypes'] as List?) ?? []).map((e) => e.toString()).toList();
     PushNotificationService.instance.registerToken();
+    // Mirror the admin's alert tone at launch, alongside the token. Without
+    // this it only happened if the partner landed on one of the two feed
+    // pages, so an operator could set a tone and have partners never hear it.
+    AppConfig.syncRingtones(getIt<ApiClient>());
   }
 
   Future<void> _fetchSupportContacts() async {

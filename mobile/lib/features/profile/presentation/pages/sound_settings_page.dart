@@ -19,8 +19,7 @@ class _SoundSettingsPageState extends State<SoundSettingsPage> {
 
   List<Map<String, dynamic>> _ringtones = [];
   bool _loading = true;
-  String _popupTitle = 'Default';
-  String _notifTitle = 'Default';
+  String _alertTitle = 'Default';
 
   @override
   void initState() {
@@ -43,21 +42,33 @@ class _SoundSettingsPageState extends State<SoundSettingsPage> {
     if (mounted) setState(() => _loading = false);
   }
 
+  /// The one tone every alert plays, named the way the user will hear it.
+  ///
+  /// This screen used to offer two pickers, "Popup alert sound" and
+  /// "Notification sound", because playback used to pick between them by app
+  /// state. It no longer does — one booking must not sound different depending
+  /// on whether the app happened to be open — so offering two choices would
+  /// mean one of them silently did nothing.
+  ///
+  /// The lookup still checks both slots, in the same order as `_toneOnDisk`,
+  /// so a tone saved under the old second slot is still found and still named
+  /// here rather than appearing to have been lost.
   Future<void> _reloadTitles() async {
-    final pt = await getRingtoneTitle(RingKind.popup);
-    final nt = await getRingtoneTitle(RingKind.notification);
+    const other = kAlertRingKind == RingKind.popup ? RingKind.notification : RingKind.popup;
+    final chosen = (await getRingtoneTitle(kAlertRingKind)).isNotEmpty
+        ? await getRingtoneTitle(kAlertRingKind)
+        : await getRingtoneTitle(other);
     // When the user has not chosen, say WHICH tone they will actually hear —
     // a bare "Default" gave no clue that the admin had set one.
-    final pd = await getAdminDefaultTitle(RingKind.popup);
-    final nd = await getAdminDefaultTitle(RingKind.notification);
-    String label(String chosen, String adminDefault) {
-      if (chosen.isNotEmpty) return chosen;
-      return adminDefault.isEmpty ? 'Default' : 'Default ($adminDefault)';
-    }
+    final adminDefault = (await getAdminDefaultTitle(kAlertRingKind)).isNotEmpty
+        ? await getAdminDefaultTitle(kAlertRingKind)
+        : await getAdminDefaultTitle(other);
+
     if (!mounted) return;
     setState(() {
-      _popupTitle = label(pt, pd);
-      _notifTitle = label(nt, nd);
+      _alertTitle = chosen.isNotEmpty
+          ? chosen
+          : (adminDefault.isEmpty ? 'Default' : 'Default ($adminDefault)');
     });
   }
 
@@ -82,14 +93,13 @@ class _SoundSettingsPageState extends State<SoundSettingsPage> {
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                _row('Popup alert sound', Icons.chat_bubble_outline, _popupTitle,
-                    () => _openPicker(RingKind.popup, 'Popup alert sound')),
-                const SizedBox(height: 12),
-                _row('Notification sound', Icons.notifications_outlined, _notifTitle,
-                    () => _openPicker(RingKind.notification, 'Notification sound')),
+                _row('Alert sound', Icons.notifications_active_outlined, _alertTitle,
+                    () => _openPicker(kAlertRingKind, 'Alert sound')),
                 const SizedBox(height: 20),
                 const Text(
-                  'Choose a separate tone for the in-app popup and the background notification.',
+                  'One tone for every alert — a new requirement, a customer booking '
+                  'and a newly listed available car all play this, whether the app '
+                  'is open or closed.',
                   style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
                 ),
               ],

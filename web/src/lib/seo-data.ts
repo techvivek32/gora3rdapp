@@ -101,7 +101,34 @@ export async function getCities(): Promise<SeoCity[]> {
   // company actually operates, so it belongs in every shortlist.
   for (const c of out) if (c.served) c.major = true;
 
-  return out.sort((a, b) => a.name.localeCompare(b.name));
+  return out.filter(reachableByRoad).sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/**
+ * Islands with no road to the mainland, dropped from the site.
+ *
+ * Found the day the sitemap grew to 77,000 URLs: `/cabs/port-blair-to-chennai`
+ * returned 200 with no distance, no drive time and no fare, because the
+ * routing API quite correctly answers ZERO_RESULTS — you cannot drive from the
+ * Andamans to Chennai. Two island cities against 277 destinations in both
+ * directions is **1,108 pages advertising a journey that cannot be made**,
+ * which is exactly the thin, pointless content that hurts a domain that has
+ * just published a lot of pages.
+ *
+ * They are removed here rather than from `INDIA_CITIES`, because that list is
+ * generated from the app's own city picker and has to keep them: somebody who
+ * lives in Port Blair still needs to choose their city when they sign up.
+ * This is a website decision, so it lives in the website.
+ */
+const NO_ROAD_TO_MAINLAND = new Set(['port-blair', 'kavaratti']);
+
+/**
+ * Kept if the operator has switched the city on in the admin panel — that is
+ * them saying they can serve it, and they know their business better than a
+ * hardcoded list does.
+ */
+function reachableByRoad(c: SeoCity): boolean {
+  return Boolean(c.served) || !NO_ROAD_TO_MAINLAND.has(c.slug);
 }
 
 /**

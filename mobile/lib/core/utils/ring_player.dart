@@ -79,6 +79,20 @@ Future<void> setOnline(bool on) async {
 // overlay) reads the same choice.
 enum RingKind { popup, notification }
 
+/// The kind every ALERT plays, so one booking sounds the same wherever the
+/// partner happens to be.
+///
+/// It used to depend on app state: the foreground card played `popup` and the
+/// FCM background isolate played `notification`. Those are two separately
+/// settable tones in the admin panel, and production has two *different* ones
+/// set — "Taxi" against popup, "Car Horan" against notification — so the same
+/// booking rang with two different sounds depending only on whether the app
+/// was open. Partners asked repeatedly for one tone; this is it.
+///
+/// Nothing is lost if an admin sets only the other slot: `_toneOnDisk` falls
+/// back to it, so whichever tone is configured is the one that plays.
+const RingKind kAlertRingKind = RingKind.popup;
+
 String _ringUrlKey(RingKind k) => k == RingKind.popup ? 'ringtone_popup_url' : 'ringtone_notification_url';
 String _ringTitleKey(RingKind k) => k == RingKind.popup ? 'ringtone_popup_title' : 'ringtone_notification_title';
 String _ringPathKey(RingKind k) => k == RingKind.popup ? 'ringtone_popup_path' : 'ringtone_notification_path';
@@ -147,6 +161,30 @@ Future<void> syncAdminDefaultRingtones(List<Map<String, dynamic>> ringtones) asy
       // Never let a ringtone sync break whatever the caller was doing.
     }
   }
+}
+
+/// The tone file to play, looking in BOTH slots so one tone serves every alert.
+///
+/// Order: the tone this user chose (preferred slot, then the other), then the
+/// admin's default (preferred slot, then the other). Returns null when nothing
+/// is on disk, and the caller then rings the bundled asset and fetches the
+/// configured tone for next time.
+///
+/// Checking the other slot is what makes the single-tone promise hold no
+/// matter which flag the admin happened to tick: set "Car Horan" against
+/// notification only, and it is still what every alert plays.
+Future<String?> _toneOnDisk(RingKind preferred) async {
+  final other = preferred == RingKind.popup ? RingKind.notification : RingKind.popup;
+
+  for (final k in [preferred, other]) {
+    final chosen = await getRingtonePath(k);
+    if (chosen.isNotEmpty && File(chosen).existsSync()) return chosen;
+  }
+  for (final k in [preferred, other]) {
+    final fallback = await _adminDefaultPath(k);
+    if (fallback.isNotEmpty && File(fallback).existsSync()) return fallback;
+  }
+  return null;
 }
 
 Future<String> _adminDefaultPath(RingKind kind) async {
@@ -387,14 +425,7 @@ Future<void> playRequirementRing({bool awaitEnd = false, RingKind kind = RingKin
     //
     // So: play what is on disk, and if nothing is, ring the bundled tone and
     // fetch the configured one for next time. Something always sounds.
-    final cachedPath = await getRingtonePath(kind);
-    final defaultPath = await _adminDefaultPath(kind);
-    String? onDisk;
-    if (cachedPath.isNotEmpty && File(cachedPath).existsSync()) {
-      onDisk = cachedPath;
-    } else if (defaultPath.isNotEmpty && File(defaultPath).existsSync()) {
-      onDisk = defaultPath;
-    }
+    final onDisk = await _toneOnDisk(kind);
     try {
       if (onDisk != null) {
         await player.play(DeviceFileSource(onDisk));

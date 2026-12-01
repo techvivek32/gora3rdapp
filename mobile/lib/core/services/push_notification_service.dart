@@ -59,6 +59,22 @@ const _loudAlertTypes = {'new_requirement', 'customer_booking_new'};
 
 bool isLoudAlertType(String type) => _loudAlertTypes.contains(type);
 
+/// Push types that RING.
+///
+/// Deliberately wider than `_loudAlertTypes`, and that difference is the whole
+/// point: **a newly listed available car now plays the tone but still gets no
+/// pop-up card.** Those two things were one decision before, so switching the
+/// card off for available cars switched the sound off with it, and the alert
+/// arrived in total silence — the backend pushes all three "new work" types on
+/// `gora_cabs_notifications_v4`, which is a deliberately SILENT channel because
+/// the app is supposed to play the user's own tone instead. For an available
+/// car nothing ever did.
+///
+/// Reported four times by partners as "Available ki tone band hai". It was.
+const _ringingAlertTypes = {'new_requirement', 'customer_booking_new', 'new_vehicle'};
+
+bool isRingingAlertType(String type) => _ringingAlertTypes.contains(type);
+
 /// Feed to open behind a tapped alert card. 'new_requirement' is absent on
 /// purpose — its feed is the home screen the user is already on.
 const _loudAlertFeed = {
@@ -171,11 +187,14 @@ class PushNotificationService {
     // ring + full-screen popup card. Everything else (driver assigned, trip OTP,
     // trip started/ended, admin messages) is just a quiet notification — no
     // ring, no popup.
-    var isLoud = isLoudAlertType((data['type'] ?? '').toString());
+    final type = (data['type'] ?? '').toString();
+    var isLoud = isLoudAlertType(type);
+    // Wider than `isLoud`: an available car rings without getting a card.
+    var shouldRing = isRingingAlertType(type);
 
     // Booking alerts are opt-in: if the user hasn't turned them on, nothing at
     // all — no ring, no pop-up, no notification.
-    if (isLoud && !(await alertsEnabled())) return;
+    if (shouldRing && !(await alertsEnabled())) return;
 
     // OFFLINE: no ring and no pop-up, but the booking still arrives as an
     // ordinary notification.
@@ -190,10 +209,19 @@ class PushNotificationService {
     //
     // Demoting instead of returning gives one rule everywhere:
     //   offline → notification only;  online → notification + ring + pop-up.
-    if (isLoud && !(await isOnline())) isLoud = false;
+    if (!(await isOnline())) {
+      isLoud = false;
+      shouldRing = false;
+    }
+
+    // The tone first, and on its own line, because it is no longer tied to the
+    // card. An available car reaches here with `shouldRing` true and `isLoud`
+    // false: it rings and then falls through to the ordinary notification
+    // below, which is exactly what was asked for — same sound, no pop-up.
+    if (shouldRing) playRequirementRing(kind: kAlertRingKind);
+
     final ctx = AppRouter.rootNavigatorKey.currentContext;
     if (ctx != null && isLoud) {
-      playRequirementRing(kind: RingKind.popup);
       showRequirementAlert(ctx, Map<String, dynamic>.from(data));
       return;
     }
@@ -222,23 +250,34 @@ class PushNotificationService {
     ];
     final body = lines.isNotEmpty ? lines.join('\n') : (n?.body ?? 'Tap to view');
 
+    // The audible updates channel normally: reaching here used to mean no card
+    // AND no ring, so this notification had to carry the sound itself.
+    //
+    // That stopped being true the moment an available car started ringing
+    // without a card. Leaving it audible gave that one event TWO sounds — the
+    // partner's alert tone and the system tone on top of it — which is worse
+    // than the silence it replaced. When we have already rung, this goes out
+    // on the booking channel, which exists precisely for "the app plays the
+    // tone itself".
+    //
+    // It must be the CHANNEL, not `playSound: false`: Android fixes a
+    // channel's sound when the channel is created and ignores per-notification
+    // overrides from then on.
+    final ch = shouldRing ? _channel : _updatesChannel;
+
     await _fln.show(
       id: DateTime.now().millisecondsSinceEpoch ~/ 1000,
       title: title,
       body: body,
       notificationDetails: NotificationDetails(
         android: AndroidNotificationDetails(
-          // Always the audible updates channel: the only way to reach here is
-          // with no card on screen, and a card is the one thing that would
-          // have supplied the sound. The silent booking channel belongs to the
-          // card, not to this.
-          _updatesChannel.id,
-          _updatesChannel.name,
-          channelDescription: _updatesChannel.description,
+          ch.id,
+          ch.name,
+          channelDescription: ch.description,
           importance: Importance.high,
           priority: Priority.high,
           category: AndroidNotificationCategory.message,
-          playSound: true,
+          playSound: !shouldRing,
           sound: null,
           styleInformation: BigTextStyleInformation(body),
           actions: mobile.isEmpty

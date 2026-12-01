@@ -78,9 +78,13 @@ Future<void> _fire(Map<String, dynamic> data) async {
   debugPrint('[test-alert] ---- simulated push: $type ----');
   debugPrint('[test-alert] payload: ${jsonEncode(data)}');
 
-  if (!isLoudAlertType(type)) {
-    debugPrint('[test-alert] not a loud type — a real push would be a quiet '
-        'notification only. Nothing to show.');
+  // `isRingingAlertType`, not `isLoudAlertType`. A new available car is not a
+  // "loud" type — it never gets a card — but it does ring now, so stopping
+  // here would make this harness unable to test the one thing partners kept
+  // reporting.
+  if (!isRingingAlertType(type)) {
+    debugPrint('[test-alert] neither rings nor shows a card — a real push '
+        'would be a quiet notification only. Nothing to do.');
     return;
   }
 
@@ -100,8 +104,13 @@ Future<void> _fire(Map<String, dynamic> data) async {
     return;
   }
 
+  final alertType = (data['type'] ?? '').toString();
+  final wantsCard = isLoudAlertType(alertType);
+  debugPrint('[test-alert] type = $alertType → rings = ${isRingingAlertType(alertType)}, '
+      'card = $wantsCard  (an available car rings but gets no card)');
+
   final online = await isOnline();
-  final gotWindow = online ? await AlertGate.takeWindow() : false;
+  final gotWindow = (online && wantsCard) ? await AlertGate.takeWindow() : false;
   debugPrint('[test-alert] online = $online, took overlay window = $gotWindow');
 
   if (gotWindow) {
@@ -112,11 +121,15 @@ Future<void> _fire(Map<String, dynamic> data) async {
       await AlertGate.release();
     }
   } else {
-    debugPrint('[test-alert] no card — ${online ? 'the overlay window was busy' : 'partner is offline'}. '
-        'The tone still plays, which is the rule.');
+    final why = !wantsCard
+        ? 'this type never gets one (available car)'
+        : !online
+            ? 'partner is offline'
+            : 'the overlay window was busy';
+    debugPrint('[test-alert] no card — $why. The tone still plays, which is the rule.');
   }
 
   debugPrint('[test-alert] playing the tone…');
-  await playRequirementRing(awaitEnd: true, kind: RingKind.notification);
+  await playRequirementRing(awaitEnd: true, kind: kAlertRingKind);
   debugPrint('[test-alert] ---- done ----');
 }

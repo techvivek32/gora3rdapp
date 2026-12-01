@@ -47,7 +47,11 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
     // booking or a newly listed available car. Driver-assigned, trip OTP and trip
     // start/end pushes also carry a requirementId, so gate on the type —
     // otherwise the popup + ring fired for all of them.
-    if (isLoudAlertType((data['type'] ?? '').toString())) {
+    // `isRingingAlertType`, not `isLoudAlertType`: an available car has to get
+    // in here to be heard. It is stopped from showing a card further down
+    // instead, which is the distinction partners were actually asking for —
+    // the sound, not the pop-up.
+    if (isRingingAlertType((data['type'] ?? '').toString())) {
       // Respect the user's alert toggle even from the background/terminated
       // isolate — no overlay, no ring when alerts are off.
       if (!await alertsEnabled()) return;
@@ -77,7 +81,12 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
       //                                           part of the hang this gate
       //                                           was written to stop)
       //   otherwise            → tone + card
-      final showCard = await isOnline() && await AlertGate.takeWindow();
+      // A card only for the two types that earned one. An available car is
+      // deliberately card-less — it was covering whatever the partner was
+      // doing — but it still rings below.
+      final showCard = isLoudAlertType((data['type'] ?? '').toString()) &&
+          await isOnline() &&
+          await AlertGate.takeWindow();
       if (showCard) {
         try {
           // Overlay first so it appears immediately, then hold this isolate
@@ -89,7 +98,10 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
           await AlertGate.release();
         }
       }
-      await playRequirementRing(awaitEnd: true, kind: RingKind.notification);
+      // `kAlertRingKind`, not `RingKind.notification`: this isolate used to
+      // play a different tone from the foreground card, so one booking had two
+      // sounds depending only on whether the app happened to be open.
+      await playRequirementRing(awaitEnd: true, kind: kAlertRingKind);
     }
   } catch (e) {
     debugPrint('Firebase background handler error: $e');

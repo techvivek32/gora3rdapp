@@ -38,10 +38,27 @@ class AppConfig {
       await prefs.setBool(_kViewsKey, viewsEnabled);
     } catch (_) {}
 
-    // Mirror the admin's default alert tones on every launch. This is what makes
-    // a brand-new install ring with the admin's tone — waiting for the user to
-    // open Alert Sound would mean most never hear it. Separate try: a ringtone
-    // failure must not lose the settings above.
+    // Separate try: a ringtone failure must not lose the settings above.
+    await syncRingtones(api);
+  }
+
+  /// Mirror the admin's default alert tones onto this device.
+  ///
+  /// Split out of `refresh` because of where `refresh` is called from: two feed
+  /// pages, `requirements_feed_page` and `vehicles_feed_page`. For a partner
+  /// those are effectively the launch screen, so it usually ran — but "usually"
+  /// is the wrong guarantee for the thing that decides whether a booking makes
+  /// a sound. Land anywhere else and the admin's tone was never fetched, so the
+  /// app fell back to its bundled one and the tone the operator had chosen
+  /// simply never played.
+  ///
+  /// Now the partner home screen calls this directly as well, next to the FCM
+  /// token registration it already does, so every logged-in partner mirrors the
+  /// tone at launch whatever screen they land on.
+  ///
+  /// Cheap when nothing changed: `syncAdminDefaultRingtones` only re-downloads
+  /// when the URL actually differs or the file is missing.
+  static Future<void> syncRingtones(ApiClient api) async {
     try {
       final res = await api.get('/ringtones');
       final list = ((res.data['data'] as List?) ?? [])
