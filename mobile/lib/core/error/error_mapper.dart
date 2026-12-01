@@ -13,10 +13,15 @@ class ErrorMapper {
       case DioExceptionType.connectionTimeout:
       case DioExceptionType.sendTimeout:
       case DioExceptionType.receiveTimeout:
-      // Added in dio 5.9. Because mobile/pubspec.lock is gitignored, every
-      // clean checkout resolves dio to the newest ^5 release, so a missing
-      // case here is a compile error on Android too, not just iOS.
-      case DioExceptionType.transformTimeout:
+        // There is no `DioExceptionType.transformTimeout`. A case for it was
+        // added here with a comment saying dio 5.9 introduced it; it does not
+        // exist in 5.9.2 either — that enum declares exactly eight values and
+        // this is not one of them — so the whole project stopped compiling,
+        // on Android as well as iOS.
+        //
+        // Nothing needs pre-empting here: the switch below is exhaustive over
+        // the enum with no `default`, so if a future dio really does add a
+        // member, the compiler will point at this method and ask for it.
         return 'Request timed out. Please try again.';
       case DioExceptionType.connectionError:
         return 'Unable to connect. Please check your internet connection.';
