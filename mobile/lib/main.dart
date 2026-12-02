@@ -98,10 +98,10 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
           await AlertGate.release();
         }
       }
-      // `kAlertRingKind`, not `RingKind.notification`: this isolate used to
-      // play a different tone from the foreground card, so one booking had two
-      // sounds depending only on whether the app happened to be open.
-      await playRequirementRing(awaitEnd: true, kind: kAlertRingKind);
+      // This is the PUSH-NOTIFICATION route — the app was closed or in the
+      // background — so it rings the notification default (car-horan). A tone
+      // the partner picked themselves still wins over it; see `_toneOnDisk`.
+      await playRequirementRing(awaitEnd: true, kind: RingKind.notification);
     }
   } catch (e) {
     debugPrint('Firebase background handler error: $e');

@@ -130,6 +130,8 @@ Future<void> _fire(Map<String, dynamic> data) async {
   }
 
   debugPrint('[test-alert] playing the tone…');
-  await playRequirementRing(awaitEnd: true, kind: kAlertRingKind);
+  // Simulates a foreground alert, so it rings the popup default like the real
+  // foreground route does.
+  await playRequirementRing(awaitEnd: true, kind: RingKind.popup);
   debugPrint('[test-alert] ---- done ----');
 }

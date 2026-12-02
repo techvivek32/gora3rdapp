@@ -218,7 +218,9 @@ class PushNotificationService {
     // card. An available car reaches here with `shouldRing` true and `isLoud`
     // false: it rings and then falls through to the ordinary notification
     // below, which is exactly what was asked for — same sound, no pop-up.
-    if (shouldRing) playRequirementRing(kind: kAlertRingKind);
+    // Foreground route: the app is open, so this is the POPUP default (taxi).
+    // The background isolate in main.dart rings the notification one instead.
+    if (shouldRing) playRequirementRing(kind: RingKind.popup);
 
     final ctx = AppRouter.rootNavigatorKey.currentContext;
     if (ctx != null && isLoud) {

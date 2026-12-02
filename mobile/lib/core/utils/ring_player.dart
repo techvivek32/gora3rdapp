@@ -7,11 +7,25 @@ import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Built-in default tones (used when the user hasn't picked a custom ringtone).
-/// Kept per-kind so each default matches what it was before this feature.
-const _kRingAsset = 'audio/ring-2.mp4'; // popup default
+/// Built-in default tones, shipped in the APK.
+///
+/// These are what rings when the partner has not picked a tone of their own —
+/// which is every fresh install, and any install whose chosen tone is not on
+/// disk yet. They are assets, not downloads, so a booking is never silent for
+/// want of a network call, and they are deliberately loud.
+///
+/// Two of them, one per alert route, because that is what was asked for:
+///   * popup        — the in-app alert card (app open)
+///   * notification — the FCM background alert (app closed / backgrounded)
+///
+/// Note this means one booking can sound different depending on whether the
+/// app happened to be open. A tone the partner picks themselves still applies
+/// to BOTH routes (see `_toneOnDisk`), so the split only affects the defaults.
+const _kPopupAsset = 'audio/taxi.m4a';
+const _kNotificationAsset = 'audio/car-horan.m4a';
+
 String _defaultAsset(RingKind kind) =>
-    kind == RingKind.notification ? 'audio/gora_ring2.mp4' : 'audio/ring-2.mp4';
+    kind == RingKind.notification ? _kNotificationAsset : _kPopupAsset;
 
 /// Safety cap only: how long the background isolate will wait for the clip's
 /// "complete" event before giving up (in case some device never fires it). The
@@ -79,132 +93,45 @@ Future<void> setOnline(bool on) async {
 // overlay) reads the same choice.
 enum RingKind { popup, notification }
 
-/// The kind every ALERT plays, so one booking sounds the same wherever the
-/// partner happens to be.
+/// The slot the single "Alert Sound" picker reads and writes.
 ///
-/// It used to depend on app state: the foreground card played `popup` and the
-/// FCM background isolate played `notification`. Those are two separately
-/// settable tones in the admin panel, and production has two *different* ones
-/// set — "Taxi" against popup, "Car Horan" against notification — so the same
-/// booking rang with two different sounds depending only on whether the app
-/// was open. Partners asked repeatedly for one tone; this is it.
+/// There is one picker, not two: a partner picks ONE tone and expects to hear
+/// it whatever the app is doing. Playback honours that by looking in both slots
+/// for a chosen tone (`_toneOnDisk`), so writing to this one is enough.
 ///
-/// Nothing is lost if an admin sets only the other slot: `_toneOnDisk` falls
-/// back to it, so whichever tone is configured is the one that plays.
-const RingKind kAlertRingKind = RingKind.popup;
+/// Only the BUILT-IN defaults differ per route — see `_defaultAsset`.
+const RingKind kUserTonePickerKind = RingKind.popup;
 
 String _ringUrlKey(RingKind k) => k == RingKind.popup ? 'ringtone_popup_url' : 'ringtone_notification_url';
 String _ringTitleKey(RingKind k) => k == RingKind.popup ? 'ringtone_popup_title' : 'ringtone_notification_title';
 String _ringPathKey(RingKind k) => k == RingKind.popup ? 'ringtone_popup_path' : 'ringtone_notification_path';
 
-// ─── Admin-set default tone ──────────────────────────────────────────────────
-// The tone a user hears before they pick one themselves. The admin marks it in
-// the Ringtones page; the app mirrors it into SharedPreferences (and caches the
-// audio) so the FCM background isolate — which has no network guarantee and no
-// DI — can play it like any other choice.
-String _defaultUrlKey(RingKind k) => k == RingKind.popup ? 'ringtone_popup_default_url' : 'ringtone_notification_default_url';
-String _defaultTitleKey(RingKind k) => k == RingKind.popup ? 'ringtone_popup_default_title' : 'ringtone_notification_default_title';
-String _defaultPathKey(RingKind k) => k == RingKind.popup ? 'ringtone_popup_default_path' : 'ringtone_notification_default_path';
+// The admin-set default tone is gone. It let an admin mark one uploaded tone as
+// the default for each kind; the app mirrored that into SharedPreferences and
+// downloaded the audio so a fresh install would ring with it. Two problems made
+// it not worth keeping: until that download landed there was nothing on disk and
+// the alert fell back to a short, quiet bundled clip, and a default saved with
+// an unreachable URL left new installs effectively silent. The defaults now ship
+// in the APK (see `_defaultAsset`), so they are always there and always loud.
+//
+// Old installs may still hold `ringtone_*_default_*` keys and a cached file from
+// that feature. Nothing reads them any more, so they are harmless; they are left
+// alone rather than migrated.
 
-/// Title of the admin's default tone for [kind], or '' when they set none.
-/// The Alert Sound screen shows this so "Default" names an actual tone.
-Future<String> getAdminDefaultTitle(RingKind kind) async {
-  try {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.reload();
-    return prefs.getString(_defaultTitleKey(kind)) ?? '';
-  } catch (_) {
-    return '';
-  }
-}
-
-/// Mirror the admin's defaults from a `/ringtones` payload.
+/// The tone file to play: the one this partner chose, if it is on disk.
 ///
-/// Call it wherever the app already has that list — it is cheap when nothing
-/// changed (the audio is only re-downloaded when the URL actually differs), and
-/// it is what makes a brand-new install ring with the admin's tone instead of
-/// the bundled one.
-Future<void> syncAdminDefaultRingtones(List<Map<String, dynamic>> ringtones) async {
-  for (final kind in RingKind.values) {
-    final flag = kind == RingKind.popup ? 'isDefaultPopup' : 'isDefaultNotification';
-    Map<String, dynamic>? pick;
-    for (final r in ringtones) {
-      if (r[flag] == true) {
-        pick = r;
-        break;
-      }
-    }
-    final url = (pick?['audioUrl'] ?? '').toString().trim();
-    final title = (pick?['title'] ?? '').toString().trim();
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.reload();
-      final current = prefs.getString(_defaultUrlKey(kind)) ?? '';
-      if (url.isEmpty) {
-        // The admin cleared it (or deleted the tone) — drop ours so playback
-        // falls back to the bundled asset rather than a stale file.
-        await prefs.remove(_defaultUrlKey(kind));
-        await prefs.remove(_defaultTitleKey(kind));
-        await prefs.remove(_defaultPathKey(kind));
-        continue;
-      }
-      await prefs.setString(_defaultUrlKey(kind), url);
-      await prefs.setString(_defaultTitleKey(kind), title);
-      // Only re-download when it actually changed, or when we have no file yet.
-      final cached = prefs.getString(_defaultPathKey(kind)) ?? '';
-      final haveFile = cached.isNotEmpty && File(cached).existsSync();
-      if (url != current || !haveFile) {
-        final path = await _downloadRingtone(kind, url, nameSuffix: '_default');
-        if (path != null) await prefs.setString(_defaultPathKey(kind), path);
-      }
-    } catch (_) {
-      // Never let a ringtone sync break whatever the caller was doing.
-    }
-  }
-}
-
-/// The tone file to play, looking in BOTH slots so one tone serves every alert.
-///
-/// Order: the tone this user chose (preferred slot, then the other), then the
-/// admin's default (preferred slot, then the other). Returns null when nothing
-/// is on disk, and the caller then rings the bundled asset and fetches the
-/// configured tone for next time.
-///
-/// Checking the other slot is what makes the single-tone promise hold no
-/// matter which flag the admin happened to tick: set "Car Horan" against
-/// notification only, and it is still what every alert plays.
+/// Looks in BOTH slots because there is one picker, and a tone chosen in it must
+/// apply to every alert — see `kUserTonePickerKind`. Returns null when the
+/// partner has chosen nothing (or the file is not cached yet); the caller then
+/// rings the bundled default for [preferred] and fetches the chosen tone for
+/// next time.
 Future<String?> _toneOnDisk(RingKind preferred) async {
   final other = preferred == RingKind.popup ? RingKind.notification : RingKind.popup;
-
   for (final k in [preferred, other]) {
     final chosen = await getRingtonePath(k);
     if (chosen.isNotEmpty && File(chosen).existsSync()) return chosen;
   }
-  for (final k in [preferred, other]) {
-    final fallback = await _adminDefaultPath(k);
-    if (fallback.isNotEmpty && File(fallback).existsSync()) return fallback;
-  }
   return null;
-}
-
-Future<String> _adminDefaultPath(RingKind kind) async {
-  try {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.reload();
-    return prefs.getString(_defaultPathKey(kind)) ?? '';
-  } catch (_) {
-    return '';
-  }
-}
-
-Future<String> _adminDefaultUrl(RingKind kind) async {
-  try {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.reload();
-    return prefs.getString(_defaultUrlKey(kind)) ?? '';
-  } catch (_) {
-    return '';
-  }
 }
 
 /// Local cached file path for the chosen ringtone (downloaded once). Empty if
@@ -222,45 +149,34 @@ Future<String> getRingtonePath(RingKind kind) async {
 /// Downloads [url] into the app's support dir so the tone plays from disk every
 /// time (no network on each alert, works in the background). Returns the local
 /// path, or null if the download failed.
-/// Pull the configured tone down so the NEXT alert can play it from disk.
+/// Pull the partner's chosen tone down so the NEXT alert can play it from disk.
 ///
-/// Called only when an alert had to fall back to the bundled asset, and never
+/// Called only when an alert had to fall back to the bundled default, and never
 /// awaited by the caller — the tone that is already playing must not wait for a
-/// download. Silent on failure: the bundled asset keeps working, and the next
+/// download. Silent on failure: the bundled default keeps working, and the next
 /// alert tries again.
 Future<void> _cacheConfiguredTone(RingKind kind) async {
   try {
     final url = await getRingtoneUrl(kind);
-    if (url.isNotEmpty) {
-      final p = await _downloadRingtone(kind, url);
-      if (p != null) {
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setString(_ringPathKey(kind), p);
-        return;
-      }
-    }
-    final defaultUrl = await _adminDefaultUrl(kind);
-    if (defaultUrl.isEmpty) return;
-    final p = await _downloadRingtone(kind, defaultUrl, nameSuffix: '_default');
+    if (url.isEmpty) return; // nothing chosen — the bundled default is the tone
+    final p = await _downloadRingtone(kind, url);
     if (p != null) {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_defaultPathKey(kind), p);
+      await prefs.setString(_ringPathKey(kind), p);
     }
   } catch (_) {
     // Best effort; the bundled tone already rang.
   }
 }
 
-Future<String?> _downloadRingtone(RingKind kind, String url, {String nameSuffix = ''}) async {
+Future<String?> _downloadRingtone(RingKind kind, String url) async {
   try {
     final dir = await getApplicationSupportDirectory();
     final ringDir = Directory('${dir.path}/ringtones');
     if (!ringDir.existsSync()) ringDir.createSync(recursive: true);
     final rawExt = url.split('?').first.split('.').last.toLowerCase();
     final ext = (rawExt.isNotEmpty && rawExt.length <= 4) ? rawExt : 'mp3';
-    // The admin default is cached under its own name so it never overwrites the
-    // file for a tone the user chose themselves.
-    final file = File('${ringDir.path}/${kind.name}$nameSuffix.$ext');
+    final file = File('${ringDir.path}/${kind.name}.$ext');
     await Dio().download(url, file.path);
     return file.existsSync() ? file.path : null;
   } catch (_) {
@@ -336,10 +252,10 @@ Future<void> playPreview({String url = ''}) async {
       try {
         await player.play(UrlSource(url));
       } catch (_) {
-        await player.play(AssetSource(_kRingAsset));
+        await player.play(AssetSource(_kPopupAsset));
       }
     } else {
-      await player.play(AssetSource(_kRingAsset));
+      await player.play(AssetSource(_kPopupAsset));
     }
   } catch (_) {}
 }
@@ -382,7 +298,7 @@ Future<void> _clearStopFlag() async {
   } catch (_) {}
 }
 
-/// Plays the ring tone bundled at assets/[_kRingAsset] ONCE when a new requirement
+/// Plays the ring tone bundled at assets/[_defaultAsset] ONCE when a new requirement
 /// arrives (no looping — it stops on its own when the clip ends). Best-effort:
 /// silently ignores failures (no audio focus / codec, etc).
 ///
@@ -401,10 +317,8 @@ Future<void> playRequirementRing({bool awaitEnd = false, RingKind kind = RingKin
     // Play ONCE — release (not loop) so the tone ends by itself after one play.
     await player.setReleaseMode(ReleaseMode.release);
     // Resolution order, most specific first:
-    //   1. the tone this user chose, as a FILE already on disk
-    //   2. the tone the ADMIN set as the default, as a FILE already on disk
-    //   3. the bundled asset
-    // Step 2 is why a brand-new install rings with the admin's tone.
+    //   1. the tone this partner chose, as a FILE already on disk
+    //   2. the bundled default for this alert route (`_defaultAsset`)
     //
     // A remote tone is NEVER streamed at alert time, and that is the whole
     // point of this ordering. It used to fall back from "no cached file" to
@@ -415,16 +329,11 @@ Future<void> playRequirementRing({bool awaitEnd = false, RingKind kind = RingKin
     //     the catch below never runs and the bundled asset is never reached —
     //     the booking simply arrives in silence, which is the worst outcome
     //     this code can produce.
-    //   * It was reachable in exactly the case that matters: the admin sets a
-    //     default tone, the download fails, and `syncAdminDefaultRingtones`
-    //     still stores the URL. Every alert after that is mute. A tone saved
-    //     with a `localhost` address — which no phone can ever reach — silences
-    //     every partner at once.
     //   * Even with a good URL, streaming a two-second tone over a slow
     //     connection at the moment a booking lands is a race worth losing.
     //
     // So: play what is on disk, and if nothing is, ring the bundled tone and
-    // fetch the configured one for next time. Something always sounds.
+    // fetch the chosen one for next time. Something always sounds.
     final onDisk = await _toneOnDisk(kind);
     try {
       if (onDisk != null) {

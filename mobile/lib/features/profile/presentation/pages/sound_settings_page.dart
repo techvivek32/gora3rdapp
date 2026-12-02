@@ -34,42 +34,30 @@ class _SoundSettingsPageState extends State<SoundSettingsPage> {
           .map((e) => Map<String, dynamic>.from(e as Map))
           .where((r) => (r['audioUrl'] ?? '').toString().isNotEmpty)
           .toList();
-      // Opening this screen is also a good moment to refresh the admin's
-      // defaults — the admin may have changed them since the last launch.
-      await syncAdminDefaultRingtones(_ringtones);
     } catch (_) {}
     await _reloadTitles();
     if (mounted) setState(() => _loading = false);
   }
 
-  /// The one tone every alert plays, named the way the user will hear it.
+  /// The tone the partner picked, named the way they will hear it.
   ///
-  /// This screen used to offer two pickers, "Popup alert sound" and
-  /// "Notification sound", because playback used to pick between them by app
-  /// state. It no longer does — one booking must not sound different depending
-  /// on whether the app happened to be open — so offering two choices would
-  /// mean one of them silently did nothing.
+  /// This screen offers ONE picker, not two. Playback keeps two built-in
+  /// defaults (one per alert route) but a tone chosen here applies to both, so
+  /// a second picker would only be able to contradict the first.
   ///
-  /// The lookup still checks both slots, in the same order as `_toneOnDisk`,
-  /// so a tone saved under the old second slot is still found and still named
-  /// here rather than appearing to have been lost.
+  /// The lookup checks both slots, in the same order as `_toneOnDisk`, so a
+  /// tone saved under the other slot by an older build is still found and still
+  /// named here rather than appearing to have been lost.
   Future<void> _reloadTitles() async {
-    const other = kAlertRingKind == RingKind.popup ? RingKind.notification : RingKind.popup;
-    final chosen = (await getRingtoneTitle(kAlertRingKind)).isNotEmpty
-        ? await getRingtoneTitle(kAlertRingKind)
+    const other = kUserTonePickerKind == RingKind.popup ? RingKind.notification : RingKind.popup;
+    final chosen = (await getRingtoneTitle(kUserTonePickerKind)).isNotEmpty
+        ? await getRingtoneTitle(kUserTonePickerKind)
         : await getRingtoneTitle(other);
-    // When the user has not chosen, say WHICH tone they will actually hear —
-    // a bare "Default" gave no clue that the admin had set one.
-    final adminDefault = (await getAdminDefaultTitle(kAlertRingKind)).isNotEmpty
-        ? await getAdminDefaultTitle(kAlertRingKind)
-        : await getAdminDefaultTitle(other);
 
     if (!mounted) return;
-    setState(() {
-      _alertTitle = chosen.isNotEmpty
-          ? chosen
-          : (adminDefault.isEmpty ? 'Default' : 'Default ($adminDefault)');
-    });
+    // No tone chosen means the tones shipped inside the app are what rings —
+    // there is no longer an admin-set default to name here.
+    setState(() => _alertTitle = chosen.isNotEmpty ? chosen : 'Built-in');
   }
 
   Future<void> _openPicker(RingKind kind, String heading) async {
@@ -94,12 +82,13 @@ class _SoundSettingsPageState extends State<SoundSettingsPage> {
               padding: const EdgeInsets.all(16),
               children: [
                 _row('Alert sound', Icons.notifications_active_outlined, _alertTitle,
-                    () => _openPicker(kAlertRingKind, 'Alert sound')),
+                    () => _openPicker(kUserTonePickerKind, 'Alert sound')),
                 const SizedBox(height: 20),
                 const Text(
-                  'One tone for every alert — a new requirement, a customer booking '
-                  'and a newly listed available car all play this, whether the app '
-                  'is open or closed.',
+                  'Pick one tone and every alert plays it — a new requirement, a '
+                  'customer booking and a newly listed available car, whether the '
+                  'app is open or closed.\n\n'
+                  'Until you pick one, the app uses its own built-in tones.',
                   style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
                 ),
               ],
