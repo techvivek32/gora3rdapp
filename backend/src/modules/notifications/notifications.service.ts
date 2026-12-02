@@ -229,15 +229,10 @@ export class NotificationsService implements OnModuleInit {
       .select('mobile fullName agencyName')
       .lean();
 
-    // Push format — the ROUTE is the headline, because that is the one thing a
-    // partner scans for in a crowded tray; the body is the single line that
-    // decides whether they open it:
-    //   Gora Taxi BOOKING Udaipur, Rajasthan → Nathdwara, Rajasthan
-    //   Sedan car booking on 02-12-26 | 9:00am
-    // Android never wraps a notification TITLE — a route long enough to matter
-    // ("Udaipur, Rajasthan → Nathdwara, Rajasthan") gets cut off in the tray.
-    // So the title carries only the word that classifies the alert and the route
-    // leads the BODY, which does wrap:
+    // Push format — the title carries the one word that classifies the alert and
+    // the route leads the BODY, because Android never wraps a notification TITLE:
+    // with the route up there the tray showed "Gora Taxi BOOKING Udaipur, Rajast…"
+    // and ate the destination.
     //   Gora Taxi BOOKING
     //   Udaipur, Rajasthan → Nathdwara, Rajasthan
     //   Sedan car booking on 02-12-26 | 9:00am
@@ -332,7 +327,7 @@ export class NotificationsService implements OnModuleInit {
 
       const label = SERVICE_LABEL[booking.serviceType] || 'ride';
       // A customer booking is still "a booking" to the partner reading the tray,
-      // so it gets the same two lines as a partner-posted one.
+      // so it gets the same three lines as a partner-posted one.
       const route = routeOf(booking.pickupCity, booking.dropCity);
       const title = 'Gora Taxi BOOKING';
       const carWord = booking.vehicleType ? `${titleCase(booking.vehicleType)} car` : 'Car';
@@ -399,7 +394,8 @@ export class NotificationsService implements OnModuleInit {
 
       // Same shape as the booking alert, one word apart, so the two read as a
       // pair in the tray:
-      //   Gora Taxi AVAILABLE Udaipur, Rajasthan → Ajmer, Rajasthan
+      //   Gora Taxi AVAILABLE
+      //   Udaipur, Rajasthan → Ajmer, Rajasthan
       //   Sedan car available on 01-12-26 | 8:00pm
       const route = routeOf(vehicle.currentCity, vehicle.destinationCity);
       const title = 'Gora Taxi AVAILABLE';
