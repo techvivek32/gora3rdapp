@@ -1,4 +1,4 @@
-import { Injectable, Logger, NotFoundException, ForbiddenException, BadRequestException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException, ForbiddenException, BadRequestException, OnModuleInit } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Cron } from '@nestjs/schedule';
 import { Model, Types } from 'mongoose';
@@ -23,7 +23,7 @@ import {
 } from '../../common/utils/pagination.util';
 
 @Injectable()
-export class RequirementsService {
+export class RequirementsService implements OnModuleInit {
   private readonly logger = new Logger(RequirementsService.name);
 
   constructor(
@@ -34,6 +34,30 @@ export class RequirementsService {
     private settingsService: SettingsService,
     private chatService: ChatService,
   ) {}
+
+  /**
+   * One-off backfill for `bumpedAt`, the field the feed now sorts on.
+   *
+   * Rows written before it existed have no value, and Mongo sorts a missing
+   * field LAST in a descending sort — so without this every pre-existing
+   * booking would drop to the bottom of the board on the first deploy. Seeding
+   * it from `createdAt` keeps the order exactly as it was.
+   *
+   * Idempotent and cheap: after the first run the filter matches nothing.
+   */
+  async onModuleInit() {
+    try {
+      const res = await this.requirementModel.updateMany(
+        { bumpedAt: { $exists: false } },
+        [{ $set: { bumpedAt: '$createdAt' } }] as any,
+      );
+      if (res.modifiedCount) {
+        this.logger.log(`bumpedAt backfilled on ${res.modifiedCount} requirements`);
+      }
+    } catch (e: any) {
+      this.logger.warn(`bumpedAt backfill skipped: ${e?.message ?? e}`);
+    }
+  }
 
   /**
    * Every minute, mark WhatsApp bookings as "Booked" once they're older than the
@@ -353,6 +377,11 @@ export class RequirementsService {
     const currentGte = filter.travelDate.$gte as Date | undefined;
     filter.travelDate.$gte = currentGte && currentGte > expiryCutoff ? currentGte : expiryCutoff;
 
+    // Feed order: newest first by `bumpedAt`, so a booking the owner just
+    // edited climbs back to the top instead of staying where it was posted.
+    // An explicit ?sortBy from the caller still wins.
+    const feedSort: Record<string, 1 | -1> = query.sortBy ? sort : { bumpedAt: -1 };
+
     const [requirements, total] = await Promise.all([
       this.requirementModel
         .find(filter)
@@ -360,7 +389,7 @@ export class RequirementsService {
         // Populate the assigned driver too, so a booked requirement shows the
         // "Assigned Driver" block on the main feed card (like My Requirements does).
         .populate('assignedDriver', RequirementsService.PARTY_SELECT)
-        .sort(sort)
+        .sort(feedSort)
         .skip(skip)
         .limit(limit)
         .lean(),
@@ -527,8 +556,11 @@ export class RequirementsService {
       throw new ForbiddenException('Not authorized to update this requirement');
     }
 
+    // An edit puts the booking back on top of the feed (see Requirement.bumpedAt):
+    // a changed fare or time is new information, and leaving it buried where it
+    // was first posted is why nobody noticed an edit had happened.
     const updated = await this.requirementModel
-      .findByIdAndUpdate(id, dto, { new: true })
+      .findByIdAndUpdate(id, { ...dto, bumpedAt: new Date() }, { new: true })
       .populate('postedBy', 'fullName agencyName profileImage membershipType isVerified rating lastActive mobile')
       .lean();
     return { message: 'Requirement updated', data: updated };

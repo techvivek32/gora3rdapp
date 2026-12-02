@@ -1,4 +1,4 @@
-import { Injectable, Logger, NotFoundException, BadRequestException, ForbiddenException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException, BadRequestException, ForbiddenException, OnModuleInit } from '@nestjs/common';
 import * as crypto from 'crypto';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { InjectModel } from '@nestjs/mongoose';
@@ -45,7 +45,7 @@ export interface AdminAssignInput {
 }
 
 @Injectable()
-export class CustomerBookingsService {
+export class CustomerBookingsService implements OnModuleInit {
   private readonly logger = new Logger(CustomerBookingsService.name);
 
   constructor(
@@ -61,6 +61,21 @@ export class CustomerBookingsService {
     private readonly settings: SettingsService,
     private readonly invoiceTemplates: InvoiceTemplateService,
   ) {}
+
+  /** Seed `bumpedAt` from `createdAt` on pre-existing rows — see RequirementsService. */
+  async onModuleInit() {
+    try {
+      const res = await this.bookingModel.updateMany(
+        { bumpedAt: { $exists: false } },
+        [{ $set: { bumpedAt: '$createdAt' } }] as any,
+      );
+      if (res.modifiedCount) {
+        this.logger.log(`bumpedAt backfilled on ${res.modifiedCount} customer bookings`);
+      }
+    } catch (e: any) {
+      this.logger.warn(`bumpedAt backfill skipped: ${e?.message ?? e}`);
+    }
+  }
 
   /**
    * A driver can only accept a booking with a vehicle & driver that admin has
@@ -1233,6 +1248,10 @@ export class CustomerBookingsService {
         ? new Date(td.getTime() + 24 * 60 * 60 * 1000)
         : new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
     }
+    // Back to the top of the partner feed — the drivers whose holds we just
+    // released are being asked to look again, so the card has to be where they
+    // will see it.
+    booking.bumpedAt = new Date();
     await booking.save();
 
     // Re-notify eligible drivers about the refreshed request.
@@ -1376,7 +1395,9 @@ export class CustomerBookingsService {
     // scrolling keeps pulling the next slice.
     const { page, limit, skip } = getPaginationParams({ ...query, limit: query.limit ?? 50 });
     const [bookings, total] = await Promise.all([
-      this.bookingModel.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
+      // Newest FIRST POSTED **or** most recently edited — see
+      // CustomerBooking.bumpedAt.
+      this.bookingModel.find(filter).sort({ bumpedAt: -1 }).skip(skip).limit(limit).lean(),
       this.bookingModel.countDocuments(filter),
     ]);
     const uid = driverId;

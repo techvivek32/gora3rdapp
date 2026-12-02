@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException, ForbiddenException, OnModuleInit } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { AvailableVehicle, AvailableVehicleDocument } from '../../database/schemas/available-vehicle.schema';
@@ -12,12 +12,29 @@ import { safeRegex } from '../../common/utils/regex.util';
 import { NotificationsService } from '../notifications/notifications.service';
 
 @Injectable()
-export class AvailableVehiclesService {
+export class AvailableVehiclesService implements OnModuleInit {
+  private readonly logger = new Logger(AvailableVehiclesService.name);
+
   constructor(
     @InjectModel(AvailableVehicle.name) private vehicleModel: Model<AvailableVehicleDocument>,
     @InjectModel(User.name) private userModel: Model<UserDocument>,
     private notificationsService: NotificationsService,
   ) {}
+
+  /** Seed `bumpedAt` from `createdAt` on pre-existing rows — see RequirementsService. */
+  async onModuleInit() {
+    try {
+      const res = await this.vehicleModel.updateMany(
+        { bumpedAt: { $exists: false } },
+        [{ $set: { bumpedAt: '$createdAt' } }] as any,
+      );
+      if (res.modifiedCount) {
+        this.logger.log(`bumpedAt backfilled on ${res.modifiedCount} vehicle listings`);
+      }
+    } catch (e: any) {
+      this.logger.warn(`bumpedAt backfill skipped: ${e?.message ?? e}`);
+    }
+  }
 
   async create(userId: string, dto: CreateAvailableVehicleDto) {
     const listing = await this.vehicleModel.create({
@@ -75,11 +92,14 @@ export class AvailableVehiclesService {
     if (query.vehicleType) filter.vehicleType = String(query.vehicleType);
     if (query.dateFrom) filter.availableDate = { $gte: new Date(String(query.dateFrom)) };
 
+    // Same rule as the booking feed: an edited listing goes back to the top.
+    const feedSort: Record<string, 1 | -1> = query.sortBy ? sort : { bumpedAt: -1 };
+
     const [vehicles, total] = await Promise.all([
       this.vehicleModel
         .find(filter)
         .populate('postedBy', 'fullName agencyName profileImage membershipType isVerified rating lastActive mobile')
-        .sort(sort)
+        .sort(feedSort)
         .skip(skip)
         .limit(limit)
         .lean(),
@@ -129,7 +149,8 @@ export class AvailableVehiclesService {
     if (!vehicle) throw new NotFoundException('Vehicle listing not found');
     if (vehicle.postedBy.toString() !== userId) throw new ForbiddenException('Unauthorized');
 
-    const updated = await this.vehicleModel.findByIdAndUpdate(id, dto, { new: true });
+    // Back to the top of the feed, same as an edited booking.
+    const updated = await this.vehicleModel.findByIdAndUpdate(id, { ...dto, bumpedAt: new Date() }, { new: true });
     return { message: 'Vehicle listing updated', data: updated };
   }
 

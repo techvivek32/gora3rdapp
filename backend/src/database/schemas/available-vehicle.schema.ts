@@ -119,6 +119,10 @@ export class AvailableVehicle {
 
   @Prop({ default: 0, min: 0, max: 5 })
   driverRating: number;
+
+  /** See Requirement.bumpedAt — the feed sorts on this so an edit resurfaces. */
+  @Prop({ type: Date, default: Date.now })
+  bumpedAt: Date;
 }
 
 export const AvailableVehicleSchema = SchemaFactory.createForClass(AvailableVehicle);
@@ -131,4 +135,5 @@ AvailableVehicleSchema.index({ vehicleNumber: 1 });
 AvailableVehicleSchema.index({ status: 1, createdAt: -1 });
 AvailableVehicleSchema.index({ isDeleted: 1, status: 1 });
 AvailableVehicleSchema.index({ isFeatured: -1, createdAt: -1 });
+AvailableVehicleSchema.index({ isDeleted: 1, bumpedAt: -1 });
 AvailableVehicleSchema.index({ currentCity: 'text', destinationCity: 'text', driverName: 'text' });

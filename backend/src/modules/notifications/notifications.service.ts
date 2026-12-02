@@ -30,33 +30,47 @@ const titleCase = (s: any) =>
   `${s ?? ''}`.replace(/_/g, ' ').split(' ').filter(Boolean)
     .map((w) => w[0].toUpperCase() + w.slice(1)).join(' ');
 
-/**
- * Alert push titles are shouted — "GORA TAXI BOOKING ONE WAY TRIP". They land
- * in a crowded notification tray next to every other app, and all-caps is what
- * makes ours findable at a glance. Only the TITLE: the body keeps its normal
- * casing so the route and car type stay readable.
- *
- * `titleCase` still runs first on the interpolated parts, because it is what
- * turns `one_way` into `One Way` — without it the title would read ONE_WAY.
- */
-const shout = (s: string) => s.toUpperCase();
-
-const fmtDate = (d: any) => {
+/** `01-12-26` — the short form the alert push uses, so the date fits on one line. */
+const fmtShortDate = (d: any) => {
   if (!d) return '';
   const dt = new Date(d);
-  const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-  return `${dt.getUTCDate()} ${months[dt.getUTCMonth()]} ${dt.getUTCFullYear()}`;
+  const p = (n: number) => `${n}`.padStart(2, '0');
+  return `${p(dt.getUTCDate())}-${p(dt.getUTCMonth() + 1)}-${p(dt.getUTCFullYear() % 100)}`;
 };
 
+/**
+ * Accepts both shapes travel times are stored in: `"17:42"` (requirements and
+ * available cars, 24h) and `"5:06 PM"` (customer bookings, already 12h). The
+ * old version only handled the first, so a customer booking's alert read
+ * "5:06 PMam".
+ */
 const fmtTime = (t: any) => {
-  const parts = `${t ?? ''}`.split(':');
+  const raw = `${t ?? ''}`.trim();
+  if (!raw) return '';
+  const ampmMatch = raw.match(/^(\d{1,2}):(\d{2})\s*([AaPp])\.?[Mm]\.?$/);
+  if (ampmMatch) {
+    const h = parseInt(ampmMatch[1], 10) % 12 || 12;
+    return `${h}:${ampmMatch[2]}${ampmMatch[3].toLowerCase()}m`;
+  }
+  const parts = raw.split(':');
   if (parts.length < 2) return '';
   let h = parseInt(parts[0], 10);
-  const m = parts[1].padStart(2, '0');
+  if (Number.isNaN(h)) return '';
+  const m = parts[1].slice(0, 2).padStart(2, '0');
   const ampm = h >= 12 ? 'pm' : 'am';
   h = h % 12 === 0 ? 12 : h % 12;
   return `${h}:${m}${ampm}`;
 };
+
+/**
+ * "Udaipur, Rajasthan, India" → "Udaipur, Rajasthan". Pickup/drop are stored as
+ * whatever the place picker returned, and the trailing country adds nothing to a
+ * notification line that is already tight.
+ */
+const place = (s: any) => `${s ?? ''}`.replace(/,\s*India\s*$/i, '').trim();
+
+/** `Udaipur, Rajasthan → Nathdwara, Rajasthan`, or just the one city we have. */
+const routeOf = (from: any, to: any) => [place(from), place(to)].filter(Boolean).join(' → ');
 
 @Injectable()
 export class NotificationsService implements OnModuleInit {
@@ -215,13 +229,13 @@ export class NotificationsService implements OnModuleInit {
       .select('mobile fullName agencyName')
       .lean();
 
-    // Push format:
-    //   GORA TAXI BOOKING ONE WAY TRIP
-    //   Jodhpur → Surat
-    //   Car type - Innova Crysta
-    //   Date time - 4 July 2026 | 5:00am
-    const title = shout(`Gora Taxi booking ${titleCase(requirement.tripType)} trip`);
-    const body = `${requirement.pickupCity} → ${requirement.dropCity}\nCar type - ${titleCase(requirement.vehicleType)}\nDate time - ${fmtDate(requirement.travelDate)} | ${fmtTime(requirement.travelTime)}`;
+    // Push format — the ROUTE is the headline, because that is the one thing a
+    // partner scans for in a crowded tray; the body is the single line that
+    // decides whether they open it:
+    //   Gora Taxi BOOKING Udaipur, Rajasthan → Nathdwara, Rajasthan
+    //   Sedan car booking on 02-12-26 | 9:00am
+    const title = `Gora Taxi BOOKING ${routeOf(requirement.pickupCity, requirement.dropCity)}`.trim();
+    const body = `${titleCase(requirement.vehicleType)} car booking on ${fmtShortDate(requirement.travelDate)} | ${fmtTime(requirement.travelTime)}`;
 
     // No in-app notification rows for new requirements: they're delivered as a push
     // + overlay/alert card, and the requirement feed is the place to browse them.
@@ -307,13 +321,14 @@ export class NotificationsService implements OnModuleInit {
       if (!targets.length) return;
 
       const label = SERVICE_LABEL[booking.serviceType] || 'ride';
-      const route = [booking.pickupCity, booking.dropCity].filter(Boolean).join(' \→ ');
-      const title = shout(`Gora Taxi customer ${label} booking`);
+      // A customer booking is still "a booking" to the partner reading the tray,
+      // so it gets the same two lines as a partner-posted one.
+      const route = routeOf(booking.pickupCity, booking.dropCity);
+      const title = route ? `Gora Taxi BOOKING ${route}` : 'Gora Taxi BOOKING';
+      const carWord = booking.vehicleType ? `${titleCase(booking.vehicleType)} car` : 'Car';
       const bodyLines = [
-        route || 'New customer booking',
-        booking.vehicleType ? `Car type - ${titleCase(booking.vehicleType)}` : '',
-        `Date time - ${fmtDate(booking.travelDate)} | ${fmtTime(booking.travelTime)}`,
-      ].filter(Boolean);
+        `${carWord} booking on ${fmtShortDate(booking.travelDate)} | ${fmtTime(booking.travelTime)}`,
+      ];
 
       const data: Record<string, string> = {
         type: 'customer_booking_new',
@@ -371,13 +386,13 @@ export class NotificationsService implements OnModuleInit {
         .select('mobile fullName agencyName')
         .lean();
 
-      const route = [vehicle.currentCity, vehicle.destinationCity].filter(Boolean).join(' \→ ');
-      const title = shout(`Car available \— ${titleCase(vehicle.tripType)}`);
-      const body = [
-        route || 'New car available',
-        `Car type - ${titleCase(vehicle.vehicleType)}`,
-        `Date time - ${fmtDate(vehicle.availableDate)} | ${fmtTime(vehicle.availableTime)}`,
-      ].join('\n');
+      // Same shape as the booking alert, one word apart, so the two read as a
+      // pair in the tray:
+      //   Gora Taxi AVAILABLE Udaipur, Rajasthan → Ajmer, Rajasthan
+      //   Sedan car available on 01-12-26 | 8:00pm
+      const route = routeOf(vehicle.currentCity, vehicle.destinationCity);
+      const title = route ? `Gora Taxi AVAILABLE ${route}` : 'Gora Taxi AVAILABLE';
+      const body = `${titleCase(vehicle.vehicleType)} car available on ${fmtShortDate(vehicle.availableDate)} | ${fmtTime(vehicle.availableTime)}`;
 
       // Same key names as the requirement alert (see notifyNewCustomerBooking):
       // currentCity / destinationCity are mapped onto pickupCity / dropCity so the

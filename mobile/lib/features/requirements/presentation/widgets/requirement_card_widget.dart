@@ -10,6 +10,7 @@ import '../../../../core/di/injection.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/localization/app_translations.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/edited_badge.dart';
 import '../../../../core/utils/api_error.dart';
 import '../../../../core/widgets/directions_button.dart';
 import '../../../../core/utils/contact_launcher.dart';
@@ -265,6 +266,12 @@ class RequirementCardWidget extends StatelessWidget {
                                       SizedBox(height: 6.h),
                                     ],
                                     _chip((requirement['tripType'] as String? ?? '').replaceAll('_', ' ').toUpperCase().tr, topBarColor, filled: true),
+                                    // Says why an older booking is back at the
+                                    // top of the feed: the owner changed it.
+                                    if (wasEdited(requirement)) ...[
+                                      SizedBox(height: 4.h),
+                                      const EditedChip(),
+                                    ],
                                     if (requirement['tripType'] == 'round_trip')
                                       Builder(builder: (_) {
                                         final d = _roundTripDays(requirement['travelDate'], requirement['returnDate']);
