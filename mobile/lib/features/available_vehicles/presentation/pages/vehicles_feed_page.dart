@@ -9,6 +9,7 @@ import '../../../../core/constants/vehicle_types.dart';
 import '../../../../core/localization/app_translations.dart';
 import '../../../../core/config/app_config.dart';
 import '../../../../core/di/injection.dart';
+import '../../../../core/utils/edited_badge.dart';
 import '../../../../core/utils/tab_refresh.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -593,6 +594,11 @@ class VehicleCard extends StatelessWidget {
                                     style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.w600, color: topBarColor),
                                   ),
                                 ),
+                                // Why an older listing is back near the top.
+                                if (wasEdited(vehicle)) ...[
+                                  SizedBox(width: 6.w),
+                                  const EditedChip(compact: true),
+                                ],
                               ],
                             ),
 

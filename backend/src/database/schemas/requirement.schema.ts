@@ -220,6 +220,19 @@ export class Requirement {
 
   @Prop()
   cancelledAt: Date;
+
+  /**
+   * When this booking last earned its place at the top of the feed: set on
+   * create, refreshed on every owner edit.
+   *
+   * The feed sorts on this instead of `createdAt` so an edited booking
+   * resurfaces — otherwise a price or time change sat wherever it was first
+   * posted and nobody saw it. `updatedAt` cannot do the job: a status flip, an
+   * offer or an assignment touches that too, and those must NOT reorder the
+   * board.
+   */
+  @Prop({ type: Date, default: Date.now })
+  bumpedAt: Date;
 }
 
 export const RequirementSchema = SchemaFactory.createForClass(Requirement);
@@ -234,4 +247,6 @@ RequirementSchema.index({ status: 1, createdAt: -1 });
 RequirementSchema.index({ travelDate: 1, status: 1 });
 RequirementSchema.index({ isDeleted: 1, status: 1 });
 RequirementSchema.index({ isFeatured: -1, createdAt: -1 });
+// The feed's own sort (see RequirementsService.findAll).
+RequirementSchema.index({ isDeleted: 1, bumpedAt: -1 });
 RequirementSchema.index({ pickupCity: 'text', dropCity: 'text', notes: 'text' });

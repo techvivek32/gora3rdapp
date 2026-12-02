@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/edited_badge.dart';
 import '../../../../core/widgets/directions_button.dart';
 import 'booking_card_ui.dart';
 
@@ -141,6 +142,12 @@ class CustomerRequestCard extends StatelessWidget {
                         decoration: BoxDecoration(color: AppColors.info.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(4.r)),
                         child: Text('APP', style: TextStyle(fontSize: 8.sp, fontWeight: FontWeight.w800, color: AppColors.info)),
                       ),
+                      // The customer changed the trip after posting it — which
+                      // is also why this card is back near the top.
+                      if (wasEdited(b)) ...[
+                        SizedBox(width: 6.w),
+                        const EditedChip(compact: true),
+                      ],
                     ]),
                     Text(service, style: TextStyle(fontSize: 11.sp, color: Colors.grey[600], fontWeight: FontWeight.w600)),
                   ],

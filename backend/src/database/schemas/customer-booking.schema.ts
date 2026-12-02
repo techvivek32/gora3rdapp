@@ -245,8 +245,12 @@ export class CustomerBooking {
   @Prop({ default: '' }) review: string;
 
   @Prop() expiresAt: Date;
+
+  /** See Requirement.bumpedAt — the feed sorts on this so an edit resurfaces. */
+  @Prop({ type: Date, default: Date.now }) bumpedAt: Date;
 }
 
 export const CustomerBookingSchema = SchemaFactory.createForClass(CustomerBooking);
+CustomerBookingSchema.index({ status: 1, bumpedAt: -1 });
 CustomerBookingSchema.index({ customerId: 1, createdAt: -1 });
 CustomerBookingSchema.index({ serviceType: 1, status: 1, createdAt: -1 });

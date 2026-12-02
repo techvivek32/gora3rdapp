@@ -218,9 +218,15 @@ class _RequirementsFeedPageState extends State<RequirementsFeedPage> {
     return _banners[Random().nextInt(_banners.length)];
   }
 
-  int _createdMs(dynamic m) {
-    final s = (m is Map ? (m['createdAt'] ?? '') : '').toString();
-    return DateTime.tryParse(s)?.millisecondsSinceEpoch ?? 0;
+  /// Where a card sits in the feed: when it was posted, or when it was last
+  /// edited if that is later. The server sorts each list this way too (see
+  /// `bumpedAt`); this keeps the merge of the two lists in the same order.
+  int _feedMs(dynamic m) {
+    if (m is! Map) return 0;
+    final bumped = DateTime.tryParse('${m['bumpedAt'] ?? ''}');
+    final created = DateTime.tryParse('${m['createdAt'] ?? ''}');
+    final at = bumped ?? created;
+    return at?.millisecondsSinceEpoch ?? 0;
   }
 
   void _onScroll() {
@@ -292,7 +298,7 @@ class _RequirementsFeedPageState extends State<RequirementsFeedPage> {
             ...requirements.map((r) => {'_kind': 'req', 'data': r}),
             ...customerBookings.map((c) => {'_kind': 'cust', 'data': c}),
           ];
-          merged.sort((a, b) => _createdMs(b['data']).compareTo(_createdMs(a['data'])));
+          merged.sort((a, b) => _feedMs(b['data']).compareTo(_feedMs(a['data'])));
 
           // Build flat mixed list: cards interleaved with banners.
           final List<dynamic> items = [];
