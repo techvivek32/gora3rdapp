@@ -13,15 +13,6 @@ class ErrorMapper {
       case DioExceptionType.connectionTimeout:
       case DioExceptionType.sendTimeout:
       case DioExceptionType.receiveTimeout:
-        // There is no `DioExceptionType.transformTimeout`. A case for it was
-        // added here with a comment saying dio 5.9 introduced it; it does not
-        // exist in 5.9.2 either — that enum declares exactly eight values and
-        // this is not one of them — so the whole project stopped compiling,
-        // on Android as well as iOS.
-        //
-        // Nothing needs pre-empting here: the switch below is exhaustive over
-        // the enum with no `default`, so if a future dio really does add a
-        // member, the compiler will point at this method and ask for it.
         return 'Request timed out. Please try again.';
       case DioExceptionType.connectionError:
         return 'Unable to connect. Please check your internet connection.';
@@ -36,6 +27,19 @@ class ErrorMapper {
           return 'Unable to connect. Please check your internet connection.';
         }
         return _fromResponse(err);
+      // dio grows DioExceptionType in minor releases: 5.9.2 declares eight
+      // members, 5.11.1 declares nine (it adds transformTimeout). Because
+      // mobile/pubspec.lock is gitignored and the constraint is ^5.6.0, two
+      // machines on this same commit resolve different versions of the enum,
+      // so naming every member exactly compiles on one and fails on the other
+      // — which is how this method broke the build twice, once each way.
+      //
+      // A default ends that. Any member this switch does not name falls back
+      // to the generic line, which is the right outcome for a mapper whose
+      // only job is to pick user-facing text. Commit pubspec.lock and this
+      // can go back to being exhaustive.
+      default:
+        return 'Something went wrong. Please try again.';
     }
   }
 
