@@ -390,7 +390,29 @@ class _KycPageState extends State<KycPage> {
     if (newBytes != null) {
       content = _imageWithEdit(Image.memory(newBytes, fit: BoxFit.cover), locked: locked);
     } else if (existing != null) {
-      content = _imageWithEdit(Image.network(existing, fit: BoxFit.cover), locked: locked);
+      // A stored document whose URL will not load used to render as an empty
+      // tile — indistinguishable from "nothing uploaded yet", so people could
+      // not tell whether to upload again. Say so instead.
+      content = _imageWithEdit(
+        Image.network(
+          existing,
+          fit: BoxFit.cover,
+          errorBuilder: (_, __, ___) => Container(
+            color: Colors.grey.shade100,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.broken_image_outlined, color: Colors.grey.shade500, size: 26),
+                const SizedBox(height: 6),
+                Text("Could not load — tap to re-upload",
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: Colors.grey.shade600, fontSize: 11)),
+              ],
+            ),
+          ),
+        ),
+        locked: locked,
+      );
     } else {
       content = Column(
         mainAxisAlignment: MainAxisAlignment.center,

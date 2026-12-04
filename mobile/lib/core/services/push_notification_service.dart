@@ -233,24 +233,38 @@ class PushNotificationService {
     // notification has to carry the alert on its own, which means it has to be
     // AUDIBLE; see the channel choice below.
 
-    final title = n?.title ?? '🚕 New Vehicle Booking';
+    final title = n?.title ?? 'Gora Taxi BOOKING';
     final mobile = (data['posterMobile'] ?? '').toString();
 
-    // Build a detailed multi-line body from the data payload (route, vehicle,
-    // trip type and who posted it) — the most a system notification can show.
-    String cap(String s) => s.isEmpty ? s : s.replaceAll('_', ' ');
-    final from = (data['pickupCity'] ?? '').toString();
-    final to = (data['dropCity'] ?? '').toString();
-    final vehicle = cap((data['vehicleType'] ?? '').toString());
-    final trip = cap((data['tripType'] ?? '').toString());
-    final poster = (data['posterName'] ?? '').toString();
-    final lines = <String>[
-      if (from.isNotEmpty) 'From: $from',
-      if (to.isNotEmpty) 'To: $to',
-      if (vehicle.isNotEmpty || trip.isNotEmpty) [vehicle, trip].where((e) => e.isNotEmpty).join(' • '),
-      if (poster.isNotEmpty) 'Posted by: $poster',
-    ];
-    final body = lines.isNotEmpty ? lines.join('\n') : (n?.body ?? 'Tap to view');
+    // Show the text the SERVER sent, so one booking reads the same whether the
+    // app happened to be open or closed.
+    //
+    // This branch used to compose its own body — "From: / To: / vehicle • trip /
+    // Posted by:" — while a booking that arrived with the app closed was put in
+    // the tray by Android straight from the server payload (route first, then
+    // "Sedan car booking on 03-12-26 | 4:00pm"). Two layouts for the same event,
+    // which is why "Posted by" showed under some bookings and not others.
+    //
+    // What follows is now only a fallback for a push that carried no
+    // notification block at all, and it keeps the same route-first shape.
+    String titleCase(String s) => s
+        .split(RegExp(r'[\s_]+'))
+        .where((w) => w.isNotEmpty)
+        .map((w) => w[0].toUpperCase() + w.substring(1).toLowerCase())
+        .join(' ');
+    final tail = RegExp(r',\s*India\s*$', caseSensitive: false);
+    final from = (data['pickupCity'] ?? '').toString().replaceAll(tail, '').trim();
+    final to = (data['dropCity'] ?? '').toString().replaceAll(tail, '').trim();
+    final route = [from, to].where((e) => e.isNotEmpty).join(' \u2192 ');
+    final vehicle = titleCase((data['vehicleType'] ?? '').toString());
+    final fallback = [
+      if (route.isNotEmpty) route,
+      if (vehicle.isNotEmpty) '$vehicle car booking',
+    ].join('\n');
+    final serverBody = (n?.body ?? '').trim();
+    final body = serverBody.isNotEmpty
+        ? serverBody
+        : (fallback.isNotEmpty ? fallback : 'Tap to view');
 
     // The audible updates channel normally: reaching here used to mean no card
     // AND no ring, so this notification had to carry the sound itself.

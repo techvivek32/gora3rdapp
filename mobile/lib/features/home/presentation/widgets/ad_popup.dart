@@ -20,12 +20,22 @@ Future<void> maybeShowAdPopup(BuildContext context, ApiClient api) async {
     // Preload the image (with a timeout) so the popup only appears when the image
     // is actually reachable — no empty popup, and no minutes-long hang if the URL
     // is unreachable (e.g. a private-IP upload host from mobile data).
+    // precacheImage does NOT fail its future when the image cannot be loaded: it
+    // completes normally and reports the error to onError, or to FlutterError when
+    // onError is null. Without the callback below the catch never ran, the dialog
+    // opened over an image that was never there, and the partner got a blank white
+    // card with a Got It button. An error here means there is no ad to show.
+    var imageFailed = false;
     try {
-      await precacheImage(CachedNetworkImageProvider(imageUrl), context)
-          .timeout(const Duration(seconds: 6));
+      await precacheImage(
+        CachedNetworkImageProvider(imageUrl),
+        context,
+        onError: (_, __) => imageFailed = true,
+      ).timeout(const Duration(seconds: 6));
     } catch (_) {
       return;
     }
+    if (imageFailed) return;
     if (!context.mounted) return;
 
     final linkUrl = (ad?['linkUrl'] ?? '').toString().trim();
@@ -86,7 +96,16 @@ class _AdDialog extends StatelessWidget {
                         color: Colors.white,
                         child: const Center(child: CircularProgressIndicator()),
                       ),
-                      errorWidget: (_, __, ___) => const SizedBox.shrink(),
+                      // The image was precached before this dialog opened, so a
+                      // failure here is a late one (evicted cache, torn stream).
+                      // Close the card instead of leaving a blank white box.
+                      errorWidget: (ctx, __, ___) {
+                        WidgetsBinding.instance.addPostFrameCallback((_) {
+                          final nav = Navigator.of(ctx);
+                          if (nav.canPop()) nav.pop();
+                        });
+                        return const SizedBox.shrink();
+                      },
                     ),
                   ),
                 ),
