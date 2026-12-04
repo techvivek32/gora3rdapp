@@ -1096,6 +1096,18 @@ class _DriverTripPageState extends State<DriverTripPage> with SingleTickerProvid
   @override
   Widget build(BuildContext context) {
     final start = _pickup ?? _drop ?? const LatLng(22.3039, 70.8022);
+    // Google Maps subtracts `padding` from the viewport, so top + bottom larger
+    // than the map itself leaves nothing to draw into: the camera target lands
+    // off screen and `newLatLngBounds` fails outright, which is what "the map
+    // doesn't work" looked like. The old fixed `560.h + 300.h` came to ~930dp —
+    // taller than the ~914dp phone it was running on, and over on every size we
+    // ship to. Derive both from the real height and always leave a viewport.
+    final mapH = MediaQuery.sizeOf(context).height;
+    final bottomPad = math.min(300.h, mapH * 0.34); // clears the trip sheet
+    // Only push the car into the lower third while we are actually following it;
+    // when the whole route is being framed instead, that offset only shrinks the
+    // space the route has to fit into.
+    final topPad = _following ? math.min(560.h, (mapH - bottomPad) * 0.45) : 0.0;
     return Scaffold(
       body: Stack(
         children: [
@@ -1110,7 +1122,7 @@ class _DriverTripPageState extends State<DriverTripPage> with SingleTickerProvid
             buildingsEnabled: false, // flat map so the car + route are never hidden behind 3D buildings
             // Large top inset pushes the camera target (car) into the lower third,
             // so more of the road ahead is visible — like a real nav view.
-            padding: EdgeInsets.only(top: 560.h, bottom: 300.h),
+            padding: EdgeInsets.only(top: topPad, bottom: bottomPad),
             onMapCreated: (c) {
               _map = c;
               if (_driver != null) {

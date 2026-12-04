@@ -419,10 +419,14 @@ function companyFieldValue(key: string, data: InvoiceData, company: Record<strin
   }
 }
 
+// NOTE: there is deliberately no `phone` case here. The customer's mobile
+// number is not printed on the invoice, so it cannot leak through a stored
+// template that still lists the field (the key simply resolves to null and
+// the row is dropped). `customerMobile` stays on InvoiceData because the
+// service still populates it; nothing renders it any more.
 function customerFieldValue(key: string, data: InvoiceData): [string, string] | null {
   switch (key) {
     case 'customerName': return ['Customer Name', data.customerName || ''];
-    case 'phone': return ['Phone', data.customerMobile || ''];
     case 'email': return ['Email ID', data.customerEmail || ''];
     case 'address': return ['Address', data.customerAddress || ''];
     case 'cabType': return ['Cab Type', [data.carName || data.vehicle, data.carClass].filter(Boolean).join(' ')];

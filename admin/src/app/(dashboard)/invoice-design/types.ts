@@ -51,7 +51,6 @@ export const COMPANY_FIELDS: Array<[string, string]> = [
 
 export const CUSTOMER_FIELDS: Array<[string, string]> = [
   ['customerName', 'Customer Name'],
-  ['phone', 'Phone'],
   ['email', 'Email ID'],
   ['address', 'Address'],
   ['cabType', 'Cab Type'],
@@ -231,7 +230,6 @@ export const companyFieldValue = (key: string, c: Record<string, any>, inv: Reco
 export const customerFieldValue = (key: string): [string, string] | null => {
   switch (key) {
     case 'customerName': return ['Customer Name', SAMPLE.customerName];
-    case 'phone': return ['Phone', SAMPLE.customerMobile];
     case 'email': return ['Email ID', SAMPLE.customerEmail];
     case 'address': return ['Address', SAMPLE.customerAddress];
     case 'cabType': return ['Cab Type', SAMPLE.cabType];
@@ -278,7 +276,7 @@ export function newBlock(type: InvoiceBlockType): InvoiceBlock {
     case 'parties': Object.assign(props, {
       leftTitle: 'Company Details:', rightTitle: 'Customer Details:',
       leftFields: ['invoiceNo', 'invoiceDate', 'companyName', 'address', 'gstin', 'placeOfSupply'],
-      rightFields: ['customerName', 'phone', 'email', 'cabType', 'package', 'serviceCategory'],
+      rightFields: ['customerName', 'email', 'cabType', 'package', 'serviceCategory'],
     }); break;
     case 'trip': Object.assign(props, { title: 'Trip Details', fields: ['pickup', 'drop', 'travelDate', 'distance'] }); break;
     case 'fare': Object.assign(props, { title: 'Fare Details:', descriptionLabel: 'Particulars', rateLabel: 'Rate', amountLabel: 'Amount' }); break;

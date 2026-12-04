@@ -10,6 +10,7 @@ import '../pages/driver_customer_requests_page.dart' show MyOfferCard;
 import '../pages/driver_trip_page.dart';
 import '../pages/driver_trip_summary_page.dart';
 import '../utils/invoice_actions.dart';
+import 'cancel_reason_dialog.dart';
 
 /// The driver/vendor's Assigned list: their won customer-app trips MERGED with
 /// the requirement bookings assigned to them — ONE combined list (no separate
@@ -93,43 +94,16 @@ class _MyCustomerOffersListState extends State<MyCustomerOffersList> {
   }
 
   Future<void> _driverCancel(String id) async {
-    final reasonCtrl = TextEditingController();
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Cancel this trip?'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('You were selected for this trip. Cancelling now may forfeit part or all of your commitment hold as a penalty (per admin policy).',
-                style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
-            const SizedBox(height: 12),
-            TextField(
-              controller: reasonCtrl,
-              maxLines: 2,
-              decoration: InputDecoration(
-                hintText: 'Reason (optional)',
-                filled: true,
-                fillColor: Colors.grey[50],
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: AppColors.border)),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Keep Trip')),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.error, foregroundColor: Colors.white),
-            child: const Text('Cancel Trip'),
-          ),
-        ],
-      ),
+    final reason = await askCancelReason(
+      context,
+      title: 'Cancel this trip?',
+      message: 'You were selected for this trip. Cancelling now may forfeit part or all of your commitment hold as a penalty (per admin policy).',
+      confirmLabel: 'Cancel Trip',
+      keepLabel: 'Keep Trip',
     );
-    if (ok != true) return;
+    if (reason == null) return;
     try {
-      await _repo.driverCancel(id, reason: reasonCtrl.text.trim().isEmpty ? null : reasonCtrl.text.trim());
+      await _repo.driverCancel(id, reason: reason.isEmpty ? null : reason);
       await TripTracker.instance.stop();
       _snack('Trip cancelled', ok: true);
       _load();

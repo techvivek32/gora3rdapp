@@ -630,7 +630,7 @@ export class CustomerBookingsService implements OnModuleInit {
     const revealHours = await this.getContactRevealHours();
     const gated = (data as any[]).map((b) => {
       if (!b.driverSnapshot || !b.selectedDriverId) return b;
-      const revealed = this.contactRevealed(b, revealHours);
+      const revealed = this.contactVisible(b, revealHours);
       return {
         ...b,
         driverSnapshot: { ...b.driverSnapshot, phone: revealed ? (b.driverSnapshot.phone || '') : '' },
@@ -981,6 +981,31 @@ export class CustomerBookingsService implements OnModuleInit {
   }
 
   /**
+   * Whether the two sides may still see each other's number.
+   *
+   * The reveal window opens it; the END OF THE TRIP closes it again. Once a
+   * booking is completed, cancelled or expired neither party has a reason to
+   * keep the other on speed-dial, so the number is withheld from the API
+   * response rather than merely hidden by the app — the customer's booking
+   * list, the customer's booking detail and the driver's applications list
+   * all read this one helper.
+   *
+   * Deliberately separate from contactRevealed(), which also gates whether a
+   * trip may START: a finished trip must not be able to affect that.
+   */
+  private contactVisible(booking: any, revealHours: number): boolean {
+    const status = String(booking?.status ?? '');
+    if (
+      status === CustomerBookingStatus.COMPLETED ||
+      status === CustomerBookingStatus.CANCELLED ||
+      status === CustomerBookingStatus.EXPIRED
+    ) {
+      return false;
+    }
+    return this.contactRevealed(booking, revealHours);
+  }
+
+  /**
    * Throw unless the trip is close enough to start. Same window as the contact
    * reveal (`contactRevealHoursBeforePickup`), so "you can see the number" and
    * "you can start the trip" happen together instead of the driver being able to
@@ -1077,7 +1102,7 @@ export class CustomerBookingsService implements OnModuleInit {
     // Hide the assigned driver's phone from the customer until the reveal window
     // (admin: contactRevealHoursBeforePickup). The driver's name/vehicle still show.
     const revealHours = await this.getContactRevealHours();
-    const revealed = this.contactRevealed(booking, revealHours);
+    const revealed = this.contactVisible(booking, revealHours);
     if (booking.driverSnapshot && booking.selectedDriverId) {
       booking = {
         ...booking,
@@ -1947,7 +1972,7 @@ export class CustomerBookingsService implements OnModuleInit {
       const mine = (b.offers ?? []).find((o: any) => o.driverId.toString() === driverId);
       const assignedByPhone = !!myPhone && this.phoneLast10(b.assignedDriverPhone) === myPhone;
       const isSelected = (b.selectedDriverId && b.selectedDriverId.toString() === driverId) || assignedByPhone;
-      const revealed = isSelected && this.contactRevealed(b, revealHours);
+      const revealed = isSelected && this.contactVisible(b, revealHours);
       const c: any = b.customerId;
       const customer = revealed && c && typeof c === 'object'
         ? { name: c.fullName || 'Customer', mobile: c.mobile || '' }

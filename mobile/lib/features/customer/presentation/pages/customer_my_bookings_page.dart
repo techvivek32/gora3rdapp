@@ -7,6 +7,7 @@ import '../../../../core/di/injection.dart';
 import '../../../../core/utils/trip_stops.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../widgets/cancel_reason_dialog.dart';
 import '../../data/customer_repository.dart';
 import '../widgets/booking_card_ui.dart';
 
@@ -159,24 +160,15 @@ class _CustomerMyBookingsPageState extends State<CustomerMyBookingsPage> with Si
   }
 
   Future<void> _cancel(String id) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Cancel this booking?', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
-        content: const Text('This cannot be undone.', style: TextStyle(fontSize: 13.5, color: AppColors.textSecondary)),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('No')),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.error, foregroundColor: Colors.white),
-            child: const Text('Yes, cancel'),
-          ),
-        ],
-      ),
+    // The driver is told why, the same way the driver has to tell the customer.
+    final reason = await askCancelReason(
+      context,
+      title: 'Cancel this booking?',
+      message: 'This cannot be undone. Telling the driver why helps them plan.',
     );
-    if (ok != true) return;
+    if (reason == null) return;
     try {
-      await _repo.cancelBooking(id);
+      await _repo.cancelBooking(id, reason: reason.isEmpty ? null : reason);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Booking cancelled'), backgroundColor: AppColors.success, behavior: SnackBarBehavior.floating));
       _load();

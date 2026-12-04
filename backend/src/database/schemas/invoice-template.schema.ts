@@ -141,7 +141,7 @@ export const DEFAULT_INVOICE_TEMPLATE = {
         leftTitle: 'Company Details:',
         rightTitle: 'Customer Details:',
         leftFields: ['invoiceNo', 'invoiceDate', 'companyName', 'address', 'phone', 'gstin', 'placeOfSupply'],
-        rightFields: ['customerName', 'phone', 'email', 'cabType', 'package', 'serviceCategory'],
+        rightFields: ['customerName', 'email', 'cabType', 'package', 'serviceCategory'],
       },
     },
     {

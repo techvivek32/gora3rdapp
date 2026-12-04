@@ -747,7 +747,7 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
                 if (mounted) _loadWallet();
               },
             ),
-            ListTile(leading: const FaIcon(FontAwesomeIcons.whatsapp, color: Color(0xFF25D366)), title: const Text('WhatsApp Support', style: TextStyle(fontFamily: 'Poppins')), onTap: () { Navigator.pop(ctx); openWhatsApp(_supportWhatsapp, message: 'Hello, I need help with Gora Cabs'); }),
+            ListTile(leading: const FaIcon(FontAwesomeIcons.whatsapp, color: Color(0xFF25D366)), title: const Text('WhatsApp Support', style: TextStyle(fontFamily: 'Poppins')), onTap: () { Navigator.pop(ctx); openWhatsApp(_supportWhatsapp, message: 'Hello, I need help with Gora Taxi'); }),
             ListTile(leading: const Icon(Icons.chat_bubble_outline_rounded, color: AppColors.info), title: const Text('Chat Support', style: TextStyle(fontFamily: 'Poppins')), onTap: () { Navigator.pop(ctx); context.push('/support-chat'); }),
             ListTile(leading: const Icon(Icons.call_rounded, color: AppColors.success), title: const Text('Call Us', style: TextStyle(fontFamily: 'Poppins')), onTap: () { Navigator.pop(ctx); callNumber(_supportPhone); }),
             ListTile(leading: const Icon(Icons.settings_rounded, color: AppColors.textSecondary), title: const Text('Settings', style: TextStyle(fontFamily: 'Poppins')), onTap: () { Navigator.pop(ctx); context.go('/customer/profile'); }),

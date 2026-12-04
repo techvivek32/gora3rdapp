@@ -326,7 +326,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
                 onSelected: (value) {
                   if (value == 'whatsapp') {
-                    openWhatsApp(_supportWhatsapp, message: 'Hello, I need help with Gora Cabs');
+                    openWhatsApp(_supportWhatsapp, message: 'Hello, I need help with Gora Taxi Partner');
                   } else if (value == 'help') {
                     callNumber(_supportPhone);
                   } else if (value == 'chat') {

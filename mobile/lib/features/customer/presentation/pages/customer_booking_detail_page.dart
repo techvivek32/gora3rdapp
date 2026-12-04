@@ -6,6 +6,7 @@ import '../../../../core/di/injection.dart';
 import '../../../../core/utils/trip_stops.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../widgets/cancel_reason_dialog.dart';
 import '../../../../core/utils/contact_launcher.dart';
 import '../../data/customer_repository.dart';
 import '../utils/invoice_actions.dart';
@@ -92,11 +93,16 @@ class _CustomerBookingDetailPageState extends State<CustomerBookingDetailPage> {
   }
 
   Future<void> _cancel() async {
-    final ok = await _confirm('Cancel this booking?', 'This cannot be undone.');
-    if (ok != true) return;
+    // The driver is told why, the same way the driver has to tell the customer.
+    final reason = await askCancelReason(
+      context,
+      title: 'Cancel this booking?',
+      message: 'This cannot be undone. Telling the driver why helps them plan.',
+    );
+    if (reason == null) return;
     setState(() => _acting = true);
     try {
-      await _repo.cancelBooking(widget.bookingId);
+      await _repo.cancelBooking(widget.bookingId, reason: reason.isEmpty ? null : reason);
       await _load();
       _snack('Booking cancelled');
     } catch (e) {
@@ -125,17 +131,6 @@ class _CustomerBookingDetailPageState extends State<CustomerBookingDetailPage> {
     }
   }
 
-  Future<bool?> _confirm(String title, String body) => showDialog<bool>(
-        context: context,
-        builder: (_) => AlertDialog(
-          title: Text(title),
-          content: Text(body),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('No')),
-            ElevatedButton(onPressed: () => Navigator.pop(context, true), child: const Text('Yes')),
-          ],
-        ),
-      );
 
   void _snack(String m, {bool ok = false}) => ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(m), backgroundColor: ok ? AppColors.success : AppColors.error));
@@ -412,7 +407,12 @@ class _CustomerBookingDetailPageState extends State<CustomerBookingDetailPage> {
     final phone = (snapshot['mobile'] ?? snapshot['phone'] ?? '').toString();
     final vehicle = (snapshot['vehicle'] ?? '').toString();
     final vehicleNo = (snapshot['vehicleNumber'] ?? '').toString();
-    final locked = phone.isEmpty && b['contactLocked'] == true;
+    // The number is withheld two ways and they must not read the same: before
+    // the reveal window it is "not yet", but once the trip is over it is gone
+    // for good on both sides, and promising it "before pickup" would be a lie.
+    final status = (b['status'] ?? '').toString();
+    final tripOver = status == 'completed' || status == 'cancelled' || status == 'expired';
+    final locked = phone.isEmpty && b['contactLocked'] == true && !tripOver;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.primary.withValues(alpha: 0.3))),
