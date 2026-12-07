@@ -223,6 +223,12 @@ export class CustomerBookingsController {
     return this.service.createAdvanceQr(userId, id, percent);
   }
 
+  @Post(':id/advance/wallet')
+  @ApiOperation({ summary: 'Customer: pay the booking advance from the customer wallet' })
+  advanceFromWallet(@CurrentUser('sub') userId: string, @Param('id') id: string, @Body('percent') percent: number) {
+    return this.service.payAdvanceFromWallet(userId, id, percent);
+  }
+
   // ── Driver/Vendor actions ──
 
   @Post(':id/apply')

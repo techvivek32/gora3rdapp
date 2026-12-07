@@ -31,6 +31,8 @@ class _CabConfirmPageState extends State<CabConfirmPage> {
 
   // Advance payment: 0 = book now / pay later, 10 = 10% advance, 100 = full.
   int _payPercent = 0;
+  /// Customer wallet balance in ₹, or null while unknown. See _loadWalletBalance.
+  int? _walletBalance;
   Razorpay? _razorpay;
   String? _pendingBookingId; // booking created, awaiting advance payment
   String _pendingHumanId = ''; // the human CB… id, for the confirmation screen
@@ -67,6 +69,23 @@ class _CabConfirmPageState extends State<CabConfirmPage> {
       _razorpay!.on(Razorpay.EVENT_PAYMENT_SUCCESS, _onPaymentSuccess);
       _razorpay!.on(Razorpay.EVENT_PAYMENT_ERROR, _onPaymentError);
     }
+    _loadWalletBalance();
+  }
+
+  /// The CUSTOMER wallet balance, for the "Pay from Wallet" option.
+  ///
+  /// Loaded up front rather than when the sheet opens, so the option is already
+  /// priced by the time the customer gets there. Null means "not known" — on a
+  /// failed or still-running load the option is simply not offered, which is
+  /// the safe way round: a wallet row that cannot say what is in it is worse
+  /// than no wallet row.
+  Future<void> _loadWalletBalance() async {
+    try {
+      final res = await getIt<ApiClient>().get('/customer-wallet');
+      final data = Map<String, dynamic>.from(res.data['data'] as Map);
+      if (!mounted) return;
+      setState(() => _walletBalance = ((data['balance'] as num?) ?? 0).round());
+    } catch (_) {/* leave it null — the option stays hidden */}
   }
 
   @override
@@ -355,8 +374,11 @@ class _CabConfirmPageState extends State<CabConfirmPage> {
               IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(Icons.close), padding: EdgeInsets.zero, constraints: const BoxConstraints()),
             ]),
           ),
+          // Wallet first: when there is enough in it this is the fastest way to
+          // pay, with no third party in the loop at all.
+          if (_walletBalance != null) _walletTile(ctx, bookingId, () => chosen = true),
           ListTile(
-            leading: CircleAvatar(backgroundColor: AppColors.primary.withValues(alpha: 0.15), child: const Icon(Icons.account_balance_wallet_rounded, color: AppColors.primary)),
+            leading: CircleAvatar(backgroundColor: AppColors.primary.withValues(alpha: 0.15), child: const Icon(Icons.phone_android_rounded, color: AppColors.primary)),
             title: const Text('Pay in App', style: TextStyle(fontWeight: FontWeight.w600, fontFamily: 'Poppins')),
             subtitle: const Text('UPI apps, Cards, Netbanking', style: TextStyle(fontSize: 12, fontFamily: 'Poppins')),
             onTap: () { chosen = true; Navigator.pop(ctx); _payInApp(bookingId); },
@@ -374,6 +396,76 @@ class _CabConfirmPageState extends State<CabConfirmPage> {
     // Dismissed without picking a method → the user backed out of paying the
     // advance, so cancel the pending booking instead of leaving it live.
     if (!chosen) await _cancelPendingBooking();
+  }
+
+  /// The "Pay from Wallet" row.
+  ///
+  /// Shown whether or not there is enough in it. Hiding it when the balance is
+  /// short would leave the customer wondering where their wallet went and
+  /// whether the money is still there — far better to show the balance, say
+  /// exactly how much is missing, and let them pick another method.
+  Widget _walletTile(BuildContext ctx, String bookingId, VoidCallback markChosen) {
+    final balance = _walletBalance ?? 0;
+    final due = _advanceRupees(_payPercent);
+    final enough = balance >= due;
+    final short = due - balance;
+
+    return ListTile(
+      enabled: enough,
+      leading: CircleAvatar(
+        backgroundColor: enough ? const Color(0xFFE8F0FE) : AppColors.border.withValues(alpha: 0.4),
+        child: Icon(Icons.account_balance_wallet_rounded,
+            color: enough ? const Color(0xFF1A73E8) : AppColors.textHint),
+      ),
+      title: Text('Pay from Wallet',
+          style: TextStyle(
+              fontWeight: FontWeight.w600,
+              fontFamily: 'Poppins',
+              color: enough ? AppColors.textPrimary : AppColors.textHint)),
+      subtitle: Text(
+        enough
+            ? 'Balance ₹$balance — ₹$due will be deducted'
+            : 'Balance ₹$balance — ₹$short short for this advance',
+        style: TextStyle(
+            fontSize: 12,
+            fontFamily: 'Poppins',
+            color: enough ? AppColors.textSecondary : AppColors.error),
+      ),
+      trailing: enough ? null : Icon(Icons.info_outline_rounded, size: 18.sp, color: AppColors.textHint),
+      onTap: enough
+          ? () { markChosen(); Navigator.pop(ctx); _payFromWallet(bookingId); }
+          : null,
+    );
+  }
+
+  /// Pay the advance out of the customer wallet. No Razorpay involved.
+  Future<void> _payFromWallet(String bookingId) async {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const Center(child: CircularProgressIndicator(color: AppColors.primary)),
+    );
+    try {
+      final res = await getIt<ApiClient>()
+          .post('/customer-bookings/$bookingId/advance/wallet', data: {'percent': _payPercent});
+      final data = Map<String, dynamic>.from(res.data['data'] as Map? ?? {});
+      // Paid — clear the pending id FIRST so the dispose cleanup can never
+      // cancel a booking that has already been paid for.
+      _pendingBookingId = null;
+      if (!mounted) return;
+      Navigator.pop(context); // the spinner
+      setState(() => _walletBalance = ((data['walletBalance'] as num?) ?? _walletBalance ?? 0).round());
+      _goToBooking(bookingId, '✅ Advance paid from wallet — booking confirmed');
+    } catch (e) {
+      if (mounted) Navigator.pop(context); // the spinner
+      // The server refunds the wallet itself on any failure after the debit, so
+      // the only thing left to undo here is the booking that is still waiting
+      // to be paid for.
+      await _cancelPendingBooking();
+      if (mounted) {
+        _err('${serverMessage(e, fallback: 'Could not pay from wallet')}. Booking not placed — tap Pay Now to try again.');
+      }
+    }
   }
 
   Future<void> _payInApp(String bookingId) async {

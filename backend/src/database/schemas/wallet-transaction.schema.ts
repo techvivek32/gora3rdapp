@@ -47,7 +47,8 @@ export class WalletTransaction {
   // 'transfer' (wallet-to-wallet between users).
   @Prop({
     type: String,
-    enum: ['razorpay', 'admin', 'withdrawal', 'refund', 'transfer', 'hold', 'release', 'settle'],
+    // 'booking' = the customer spent wallet money on a booking advance.
+    enum: ['razorpay', 'admin', 'withdrawal', 'refund', 'transfer', 'hold', 'release', 'settle', 'booking'],
     default: 'razorpay',
   })
   source: string;

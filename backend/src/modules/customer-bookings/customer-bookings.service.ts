@@ -11,7 +11,7 @@ import {
 import { User, UserDocument } from '../../database/schemas/user.schema';
 import { WalletTransaction, WalletTransactionDocument } from '../../database/schemas/wallet-transaction.schema';
 import { CabCategory, CabCategoryDocument } from '../../database/schemas/home-content.schema';
-import { Payment, PaymentDocument, PaymentStatus } from '../../database/schemas/payment.schema';
+import { Payment, PaymentDocument, PaymentMethod, PaymentStatus } from '../../database/schemas/payment.schema';
 import { GarageVehicle, GarageVehicleDocument } from '../../database/schemas/garage-vehicle.schema';
 import { GarageDriver, GarageDriverDocument } from '../../database/schemas/garage-driver.schema';
 import { generatePaymentOrderId } from '../../common/utils/booking-id.util';
@@ -225,14 +225,122 @@ export class CustomerBookingsService implements OnModuleInit {
     } };
   }
 
-  /** Mark a paid advance payment onto its booking (idempotent). */
-  private async applyAdvanceToBooking(payment: PaymentDocument) {
-    if (!payment.bookingRef) return;
+  /**
+   * Mark a paid advance payment onto its booking (idempotent).
+   *
+   * Returns whether THIS payment is the one that flipped the booking. Every
+   * caller that moved real money before getting here needs that answer: if
+   * another route (webhook, QR poll, a second tab) already settled the
+   * advance, this payment paid for nothing and has to be given back.
+   */
+  private async applyAdvanceToBooking(payment: PaymentDocument): Promise<boolean> {
+    if (!payment.bookingRef) return false;
     const percent = Number(payment.metadata?.percent) || 0;
-    await this.bookingModel.updateOne(
+    const res = await this.bookingModel.updateOne(
       { _id: payment.bookingRef, advanceStatus: { $ne: 'paid' } },
       { $set: { advanceStatus: 'paid', advanceAmount: payment.amount, advancePercent: percent, advancePaymentId: payment._id } },
     );
+    return (res.modifiedCount ?? 0) > 0;
+  }
+
+  /**
+   * Pay a booking advance out of the customer's own wallet.
+   *
+   * The third way to pay an advance, alongside the in-app checkout and the UPI
+   * QR. Nothing goes to Razorpay: the money is already ours — the customer put
+   * it in the wallet earlier — so this just moves it from their balance onto
+   * the booking.
+   *
+   * Two things that matter:
+   *
+   *  - The debit is a single conditional update (`$gte` the amount), not a
+   *    read-then-write. A read-check would let two taps, or a tap and a
+   *    withdrawal, both pass and drive the balance negative.
+   *  - Once that update succeeds the money is OUT. Everything after it is
+   *    wrapped so that any failure — including losing the race to mark the
+   *    advance paid — puts the money straight back rather than leaving the
+   *    customer short with nothing to show for it.
+   *
+   * The Payment row deliberately carries no Razorpay id, so this never counts
+   * again as revenue: the top-up that funded it was already counted when the
+   * customer paid it in.
+   */
+  async payAdvanceFromWallet(customerId: string, id: string, percent: number) {
+    const { booking, percent: p, rupees } = await this.advanceContext(customerId, id, percent);
+
+    const debited = await this.userModel
+      .findOneAndUpdate(
+        { _id: new Types.ObjectId(customerId), customerWalletBalance: { $gte: rupees } },
+        { $inc: { customerWalletBalance: -rupees } },
+        { new: true },
+      )
+      .select('customerWalletBalance');
+
+    if (!debited) {
+      const u: any = await this.userModel.findById(customerId).select('customerWalletBalance').lean();
+      const have = Math.max(0, Math.round(u?.customerWalletBalance ?? 0));
+      throw new BadRequestException(
+        `Your wallet has ₹${have} and this advance is ₹${rupees}. Add ₹${rupees - have} to the wallet, or pay by UPI or card.`,
+      );
+    }
+
+    const refund = async () => {
+      await this.userModel.updateOne(
+        { _id: new Types.ObjectId(customerId) },
+        { $inc: { customerWalletBalance: rupees } },
+      );
+    };
+
+    let payment: PaymentDocument;
+    try {
+      payment = await this.paymentModel.create({
+        orderId: generatePaymentOrderId(),
+        userId: new Types.ObjectId(customerId),
+        bookingRef: booking._id,
+        amount: rupees,
+        status: PaymentStatus.SUCCESS,
+        method: PaymentMethod.WALLET,
+        metadata: { purpose: 'booking_advance', percent: p, bookingId: booking.bookingId, paidFrom: 'customer_wallet' },
+      });
+    } catch (e: any) {
+      await refund();
+      this.logger.error(`Wallet advance failed for ${booking.bookingId}, refunded ₹${rupees}: ${e?.message ?? e}`);
+      throw new BadRequestException('Could not record the payment. Your wallet has not been charged.');
+    }
+
+    const applied = await this.applyAdvanceToBooking(payment);
+    if (!applied) {
+      // Someone else settled this advance between our check and our write.
+      await refund();
+      await this.paymentModel.updateOne(
+        { _id: payment._id },
+        { $set: { status: PaymentStatus.FAILED, failureReason: 'Advance already paid by another method' } },
+      );
+      throw new BadRequestException('This advance has already been paid. Your wallet has not been charged.');
+    }
+
+    // History row, so the spend shows up in the customer's wallet alongside
+    // their top-ups. Written after the booking is settled: a stray debit line
+    // with no booking behind it is worse than a missing one.
+    await this.txModel.create({
+      userId: new Types.ObjectId(customerId),
+      wallet: 'customer',
+      amount: rupees,
+      type: 'debit',
+      status: 'success',
+      source: 'booking',
+      note: `Booking advance ${p}% · ${booking.bookingId}`,
+    });
+
+    return {
+      message: 'Advance paid from wallet',
+      data: {
+        bookingId: booking.bookingId,
+        percent: p,
+        rupees,
+        walletBalance: Math.max(0, Math.round((debited as any).customerWalletBalance ?? 0)),
+      },
+    };
   }
 
   /** Verify the in-app checkout signature, then credit the booking advance. */
