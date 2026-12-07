@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
 import { ArrowRight, Loader2, ShieldCheck } from 'lucide-react';
+import { trackBookingSuccess } from '@/lib/analytics';
 import { apiPost, errorMessage } from '@/lib/api';
 import { GuestFields, guestReady, type GuestInfo } from '@/components/GuestFields';
 import { formatDate, formatTime12, rupees, shortCity, toDisplayDate } from '@/lib/format';
@@ -131,6 +132,18 @@ function Confirm() {
       setBusy(false);
       return;
     }
+
+    // The conversion is "a booking was placed", and that is true right here —
+    // before the Razorpay window, which the customer may close. Reporting it
+    // once, at this single point, also covers all three endings below (no
+    // advance, advance paid, advance failed) without counting one booking
+    // three times. The fare is still in scope here; on /booked it is not.
+    trackBookingSuccess({
+      bookingId: ref,
+      value: cab.fare,
+      service: 'cab',
+      payment: percent === 0 ? 'pay_driver' : 'online_advance',
+    });
 
     if (percent === 0) {
       pendingRef.current = null;

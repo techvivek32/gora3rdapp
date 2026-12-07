@@ -10,6 +10,7 @@ import { ScrollFx } from '@/components/ScrollFx';
 import { JsonLd } from '@/components/JsonLd';
 import { SITE_URL } from '@/lib/seo';
 import { COMPANY } from '@/lib/company';
+import { GTM_ID } from '@/lib/analytics';
 
 /**
  * Headlines. Montserrat.
@@ -213,6 +214,26 @@ window.addEventListener(t,done,{once:true,passive:true});
 setTimeout(done,2100);
 }catch(e){document.documentElement.dataset.intro='done';}})();`;
 
+/**
+ * Google Tag Manager, inline in the head rather than through `next/script`.
+ *
+ * It has to run before anything a tag might want to measure, and it has to
+ * define `window.dataLayer` before the first `trackBookingSuccess()` can fire.
+ * `next/script` with `afterInteractive` injects after hydration, which on a
+ * slow phone is late enough to miss both.
+ *
+ * `gtag` is defined alongside it on purpose. The container is loaded the GTM
+ * way (which is what gives us the noscript fallback below), but Google also
+ * hands people a gtag-flavoured snippet for the same container id — so if a
+ * `gtag('event', …)` line is ever pasted into a page or a tag, it finds the
+ * function it expects instead of throwing.
+ */
+const GTM_BOOTSTRAP = `(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});
+w.gtag=w.gtag||function(){w[l].push(arguments);};
+var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';
+j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;
+f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','${GTM_ID}');`;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     // `suppressHydrationWarning`: the scripts below set data-js and data-intro
@@ -224,9 +245,21 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en-IN" className={`${poppins.variable} ${montserrat.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: JS_FLAG + INTRO_BOOTSTRAP }} />
+        {GTM_ID ? <script dangerouslySetInnerHTML={{ __html: GTM_BOOTSTRAP }} /> : null}
         <JsonLd data={[ORGANISATION_JSONLD, WEBSITE_JSONLD]} />
       </head>
       <body className="min-h-screen font-sans">
+        {/* GTM's no-JavaScript fallback. Must be the first thing in the body. */}
+        {GTM_ID ? (
+          <noscript>
+            <iframe
+              src={`https://www.googletagmanager.com/ns.html?id=${GTM_ID}`}
+              height="0"
+              width="0"
+              style={{ display: 'none', visibility: 'hidden' }}
+            />
+          </noscript>
+        ) : null}
         <Providers>
           <IntroLoader />
           <ScrollFx />

@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { ArrowLeft, ArrowRight, CalendarDays, Car, Loader2, Users } from 'lucide-react';
+import { trackBookingSuccess } from '@/lib/analytics';
 import { apiGet, apiPost, errorMessage } from '@/lib/api';
 import { GuestFields, guestReady, type GuestInfo } from '@/components/GuestFields';
 import { formatDate, formatTime12, rupees, shortCity } from '@/lib/format';
@@ -36,6 +37,14 @@ function PoolRideDetail() {
         guestMobile: guest.mobile,
       }),
     onSuccess: () => {
+      // A seat booking has no CB reference of its own and lands on /booked
+      // with no query string at all, so a URL-based conversion trigger would
+      // never see it. Reporting it here is the only way it gets counted.
+      trackBookingSuccess({
+        value: Number(r?.pricePerSeat ?? 0) * seats,
+        service: 'car_pool',
+        payment: 'pay_driver',
+      });
       toast.success('Seat booked! Pay the driver directly.');
       router.push('/booked');
     },

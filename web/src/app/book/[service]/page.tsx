@@ -5,6 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { ArrowRight, BadgeIndianRupee, Loader2, Plus, ShieldCheck, Sparkles, Trash2 } from 'lucide-react';
+import { trackBookingSuccess } from '@/lib/analytics';
 import { apiGet, apiPost, errorMessage } from '@/lib/api';
 import { GuestFields, guestReady, type GuestInfo } from '@/components/GuestFields';
 import { PageHero } from '@/components/PageHero';
@@ -269,6 +270,14 @@ function BookForm() {
         durationHours: hireDays,
         ...(hireTotal > 0 ? { estimatedFare: hireTotal } : {}),
         notes: lines.join(' • '),
+      });
+      trackBookingSuccess({
+        bookingId: booking?.bookingId,
+        // Only quoted when the day rate is configured; `trackBookingSuccess`
+        // drops a zero rather than reporting a free booking.
+        value: hireTotal,
+        service: 'hire_driver',
+        payment: 'pay_driver',
       });
       toast.success('Request posted — our team will assign a driver');
       router.push(`/booked?id=${booking?.bookingId ?? ''}`);
