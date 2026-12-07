@@ -92,7 +92,8 @@ export class SubscriptionsService implements OnModuleInit {
         const count = Number(qr?.payments_count_received || 0);
         const received = Number(qr?.payments_amount_received || 0);
         if (count > 0 || (received > 0 && received >= Number((p as any).amount || 0))) {
-          await this.handleQrCredited((p as any).razorpayQrId);
+          const qrId = (p as any).razorpayQrId as string;
+          await this.handleQrCredited(qrId, await this.qrPaymentId(qrId));
         }
       } catch (e: any) {
         this.logger.warn(`QR reconcile fetch failed for ${(p as any).razorpayQrId}: ${e?.message ?? e}`);
@@ -238,6 +239,29 @@ export class SubscriptionsService implements OnModuleInit {
   }
 
   /** Webhook path for qr_code.credited: match the QR back to its pending payment and activate. Idempotent. */
+  /**
+   * The Razorpay payment id sitting behind a credited QR code.
+   *
+   * `qrCode.fetch()` says how much a QR has received but not which payment
+   * received it, so both reconcile paths used to call `handleQrCredited()`
+   * with no id. The payment was marked successful and the membership was
+   * activated — correctly — but it was left with no `razorpayPaymentId`, and
+   * every revenue figure in the admin panel counts only rows that have one.
+   * Real money that was collected therefore never appeared in the reports.
+   *
+   * Best-effort: if Razorpay will not tell us, the credit still goes through.
+   */
+  private async qrPaymentId(qrId: string): Promise<string | undefined> {
+    try {
+      const paid: any = await (await this.getRazorpay()).qrCode.fetchAllPayments(qrId);
+      const items: any[] = paid?.items ?? [];
+      return items.find((x) => x?.status === 'captured')?.id ?? items[0]?.id;
+    } catch (e: any) {
+      this.logger.warn(`Could not read the payment behind QR ${qrId}: ${e?.message ?? e}`);
+      return undefined;
+    }
+  }
+
   async handleQrCredited(qrId: string, razorpayPaymentId?: string) {
     if (!qrId) return;
     const payment = await this.paymentModel.findOne({ razorpayQrId: qrId });
@@ -272,7 +296,8 @@ export class SubscriptionsService implements OnModuleInit {
         const received = Number(qr?.payments_amount_received || 0);
         const count = Number(qr?.payments_count_received || 0);
         if (count > 0 || (received > 0 && received >= Number(payment.amount || 0))) {
-          await this.handleQrCredited((payment as any).razorpayQrId);
+          const qrId = (payment as any).razorpayQrId as string;
+          await this.handleQrCredited(qrId, await this.qrPaymentId(qrId));
           const fresh = await this.paymentModel.findById(paymentId).select('status').lean();
           return { message: 'ok', data: { status: fresh?.status, paid: fresh?.status === PaymentStatus.SUCCESS } };
         }

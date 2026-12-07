@@ -180,7 +180,7 @@ export class AdminService {
           this.requirementModel.countDocuments({ postedBy: { $in: ids }, isDeleted: { $ne: true }, ...cr }),
           this.vehicleModel.countDocuments({ postedBy: { $in: ids }, isDeleted: { $ne: true }, ...cr }),
           this.paymentModel.aggregate([
-            { $match: { userId: { $in: ids }, status: 'success', razorpayPaymentId: this._hasRazorpayId, ...cr } },
+            { $match: { userId: { $in: ids }, status: 'success', ...this._realPlanPayment, ...cr } },
             { $group: { _id: null, paise: { $sum: '$amount' } } },
           ]),
         ]);
@@ -237,8 +237,8 @@ export class AdminService {
     // Plan revenue per month (paise → rupees), real Razorpay plan payments only.
     const monthlyAgg = ids.length
       ? await this.paymentModel.aggregate([
-          { $match: { status: 'success', razorpayPaymentId: this._hasRazorpayId, userId: { $in: ids } } },
-          { $group: { _id: { $dateToString: { format: '%Y-%m', date: '$createdAt' } }, paise: { $sum: '$amount' } } },
+          { $match: { status: 'success', ...this._realPlanPayment, userId: { $in: ids } } },
+          { $group: { _id: { $dateToString: { format: '%Y-%m', date: '$createdAt', timezone: AdminService.REPORT_TZ } }, paise: { $sum: '$amount' } } },
           { $sort: { _id: -1 } },
         ])
       : [];
@@ -1936,7 +1936,7 @@ export class AdminService {
     const [plans, topUps, withdrawals] = await Promise.all([
       // Plan purchases — a Payment carrying a planId that actually went through.
       this.paymentModel
-        .find({ status: 'success', planId: { $exists: true, $ne: null }, razorpayPaymentId: this._hasRazorpayId })
+        .find({ status: 'success', planId: { $exists: true, $ne: null }, ...this._realPlanPayment })
         .sort({ createdAt: -1 })
         .limit(perSource)
         .populate('userId', 'fullName agencyName mobile')
@@ -2036,12 +2036,12 @@ export class AdminService {
     const [userGrowth, requirementGrowth, revenueData, topCities, membershipBreakdown] = await Promise.all([
       this.userModel.aggregate([
         { $match: { ...dateMatch, ...uCity } },
-        { $group: { _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } }, count: { $sum: 1 } } },
+        { $group: { _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt', timezone: AdminService.REPORT_TZ } }, count: { $sum: 1 } } },
         { $sort: { _id: 1 } },
       ]),
       this.requirementModel.aggregate([
         { $match: { ...dateMatch, isDeleted: false, ...owner } },
-        { $group: { _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } }, count: { $sum: 1 } } },
+        { $group: { _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt', timezone: AdminService.REPORT_TZ } }, count: { $sum: 1 } } },
         { $sort: { _id: 1 } },
       ]),
       // Franchise revenue chart = plan/subscription purchases only (matches the card).
@@ -2071,10 +2071,43 @@ export class AdminService {
   // stored in paise (÷100 → rupees); wallet amounts are already in rupees.
   private readonly _hasRazorpayId = { $exists: true, $nin: [null, ''] };
 
+  /**
+   * The timezone every report is bucketed by.
+   *
+   * `$dateToString` groups in UTC unless told otherwise, and the admin panel
+   * renders the same timestamps in the browser's zone — IST. So a payment made
+   * at 02:00 IST on the 3rd is stored as 20:30 UTC on the 2nd: the payments
+   * table lists it under the 3rd and the revenue chart put it on the 2nd.
+   * Measured on seven real payments totalling ₹398, all on one IST day: the
+   * chart showed ₹60 for that day and quietly moved ₹338 to the day before.
+   *
+   * The business, its customers and its reporting are all in one zone, so this
+   * is a constant rather than a setting.
+   */
+  private static readonly REPORT_TZ = 'Asia/Kolkata';
+
+  /**
+   * A plan payment that represents money actually collected.
+   *
+   * A card or UPI-intent purchase carries a `razorpayPaymentId`. A QR purchase
+   * is created against a `razorpayQrId` and only gets a payment id if whoever
+   * marked it credited bothered to look it up — and for a long time neither
+   * reconcile path did (fixed in `subscriptions.service`). Those rows are
+   * `status: success`, the membership was activated, the money is in the
+   * Razorpay account — and matching on `razorpayPaymentId` alone left every
+   * one of them out of the revenue figures.
+   *
+   * Still excludes the thing the id was there to exclude: admin wallet
+   * adjustments and manual entries have neither id.
+   */
+  private readonly _realPlanPayment = {
+    $or: [{ razorpayPaymentId: this._hasRazorpayId }, { razorpayQrId: this._hasRazorpayId }],
+  };
+
   // `plansOnly` counts only plan/subscription purchases (excludes wallet top-ups).
   // Used for the franchise dashboard, whose revenue = plan buys by its city's users.
   private async razorpayRevenue(since?: Date, userIds?: Types.ObjectId[] | null, plansOnly = false, until?: Date): Promise<number> {
-    const pMatch: any = { status: 'success', razorpayPaymentId: this._hasRazorpayId };
+    const pMatch: any = { status: 'success', ...this._realPlanPayment };
     const wMatch: any = { type: 'credit', status: 'success', razorpayPaymentId: this._hasRazorpayId };
     if (since || until) {
       const range: any = {};
@@ -2099,10 +2132,10 @@ export class AdminService {
   }
 
   private async razorpayDailyRevenue(since: Date, userIds?: Types.ObjectId[] | null, plansOnly = false, until?: Date) {
-    const dateKey = { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } };
+    const dateKey = { $dateToString: { format: '%Y-%m-%d', date: '$createdAt', timezone: AdminService.REPORT_TZ } };
     const createdAt: any = { $gte: since };
     if (until) createdAt.$lte = until;
-    const pMatch: any = { status: 'success', razorpayPaymentId: this._hasRazorpayId, createdAt };
+    const pMatch: any = { status: 'success', ...this._realPlanPayment, createdAt };
     const wMatch: any = { type: 'credit', status: 'success', razorpayPaymentId: this._hasRazorpayId, createdAt };
     if (userIds) {
       pMatch.userId = { $in: userIds };
