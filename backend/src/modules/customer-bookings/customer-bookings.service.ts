@@ -505,6 +505,34 @@ export class CustomerBookingsService implements OnModuleInit {
     return { message: 'ok', data: { status: fresh?.status, paid: fresh?.status === PaymentStatus.SUCCESS } };
   }
 
+  /**
+   * The end date a booking may actually keep.
+   *
+   * Only two kinds of trip have one: a Round Trip, whose end date IS the
+   * return, and Hire a Driver, which is a date range. A One Way or Local trip
+   * has no return leg and its form offers no end-date field — so an end date
+   * arriving on one is never something the customer chose. It came from a
+   * moment spent on the Round Trip tab before switching back, and once stored
+   * the driver's card announced "Return: 10 Dec" on a one-way trip.
+   *
+   * The app was fixed too, but the rule belongs here as well: the app, the
+   * website, the admin panel and the WhatsApp bot all write this field, and
+   * only the server sees all four.
+   *
+   * `subType` is free text and production holds every spelling of it —
+   * "Round Trip", "round_trip" and "roundtrip" are all real rows — so the
+   * comparison is on letters alone. Reading one of those as one-way would
+   * strip a return date the customer really did choose.
+   */
+  private static tripEndFor(dto: { serviceType?: string; subType?: string; tripEndDate?: string }): Date | undefined {
+    if (!dto.tripEndDate) return undefined;
+    const sub = (dto.subType || '').toLowerCase().replace(/[^a-z]/g, '');
+    const keeps = dto.serviceType === 'hire_driver' || sub === 'roundtrip';
+    if (!keeps) return undefined;
+    const d = new Date(dto.tripEndDate);
+    return isNaN(d.getTime()) ? undefined : d;
+  }
+
   private genBookingId(): string {
     return `CB${Date.now().toString().slice(-7)}${Math.floor(100 + Math.random() * 900)}`;
   }
@@ -814,8 +842,8 @@ export class CustomerBookingsService implements OnModuleInit {
       dropCity: dto.dropCity || dto.drop?.address || '',
       travelDate,
       travelTime: dto.travelTime || '',
-      tripEndDate: dto.tripEndDate ? new Date(dto.tripEndDate) : undefined,
-      tripEndTime: dto.tripEndTime || '',
+      tripEndDate: CustomerBookingsService.tripEndFor(dto),
+      tripEndTime: CustomerBookingsService.tripEndFor(dto) ? dto.tripEndTime || '' : '',
       passengers: dto.passengers || 1,
       vehicleType: dto.vehicleType || '',
       durationHours: dto.durationHours || 0,
@@ -1498,7 +1526,15 @@ export class CustomerBookingsService implements OnModuleInit {
     if (dto.pickupCity !== undefined) booking.pickupCity = dto.pickupCity;
     if (dto.dropCity !== undefined) booking.dropCity = dto.dropCity;
     if (dto.travelTime !== undefined) booking.travelTime = dto.travelTime;
-    if (dto.tripEndDate !== undefined) booking.tripEndDate = (dto.tripEndDate ? new Date(dto.tripEndDate) : undefined) as any;
+    if (dto.tripEndDate !== undefined) {
+      // Same rule as on create: a trip with no return leg stores no end date,
+      // so an edit cannot put one back on a one-way booking either.
+      booking.tripEndDate = CustomerBookingsService.tripEndFor({
+        serviceType: booking.serviceType,
+        subType: dto.subType ?? booking.subType,
+        tripEndDate: dto.tripEndDate,
+      }) as any;
+    }
     if (dto.tripEndTime !== undefined) booking.tripEndTime = dto.tripEndTime;
     if (dto.passengers !== undefined) booking.passengers = dto.passengers;
     if (dto.vehicleType !== undefined) booking.vehicleType = dto.vehicleType;

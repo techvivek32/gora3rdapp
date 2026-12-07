@@ -67,6 +67,12 @@ class CustomerRequestCard extends StatelessWidget {
     // put a raw "ONE_WAY" on the card next to a tidy "ONE WAY" on the booking
     // feed, so normalise the separator before display.
     final subType = (b['subType'] ?? '').toString().replaceAll('_', ' ');
+    // `subType` is free text and production holds every spelling: "Round Trip",
+    // "round_trip" and "roundtrip" are all real. Compare on letters alone, so a
+    // genuine round trip is never read as one-way — it decides both the route
+    // arrow and whether a return date is shown. Declared here because the
+    // return-date rule below needs it.
+    final isRoundTrip = subType.toLowerCase().replaceAll(RegExp(r'[^a-z]'), '') == 'roundtrip';
     final status = (b['status'] ?? 'open').toString();
     final isOpen = status == 'open';
     // Confirmed/booked ones stay in the feed for 7 days (backend) with a stamp.
@@ -87,7 +93,15 @@ class CustomerRequestCard extends StatelessWidget {
     // measured on production, 66 of 66 app bookings showed it and 0 of 3 web
     // ones did. The notes stay as a fallback for older rows, now reading
     // either order.
-    final returnDate = tripDate(b['tripEndDate']) ?? _returnDateFromNotes((b['notes'] ?? '').toString());
+    // A one-way or local trip has no return leg, so it must never print one —
+    // whatever is stored. Bookings already in the database carry a stray
+    // `tripEndDate` from a moment spent on the Round Trip tab, and the card was
+    // announcing "Return: 10 Dec" on trips the customer booked ONE WAY. Hire a
+    // Driver is a date range, so it keeps its end date.
+    final hasReturnLeg = isRoundTrip || (b['serviceType'] ?? '').toString() == 'hire_driver';
+    final returnDate = !hasReturnLeg
+        ? null
+        : tripDate(b['tripEndDate']) ?? _returnDateFromNotes((b['notes'] ?? '').toString());
     // Inclusive day count (25→26 = 2 days), consistent with the other screens.
     int? days = (returnDate != null && date != null)
         ? returnDate.difference(DateTime(date.year, date.month, date.day)).inDays + 1
@@ -102,9 +116,6 @@ class CustomerRequestCard extends StatelessWidget {
     final extraKmPrice = (b['extraKmPrice'] as num?)?.toInt() ?? 0;
     // Local (in-city hourly package): show the package hours + extra ₹/hr.
     final isLocal = subType.toLowerCase() == 'local';
-    // Matched on the normalised value above, so "Round Trip" and "round_trip"
-    // both count — `subType` reaches us in either shape.
-    final isRoundTrip = subType.toLowerCase() == 'round trip';
     final packageHours = (b['packageHours'] as num?)?.toInt() ?? (b['durationHours'] as num?)?.toInt() ?? 0;
     final extraHourPrice = (b['extraHourPrice'] as num?)?.toInt() ?? 0;
     // Hire a Driver: the customer picks the gearbox of THEIR car — show it so the

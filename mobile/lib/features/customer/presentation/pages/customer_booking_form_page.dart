@@ -107,6 +107,21 @@ class _CustomerBookingFormPageState extends State<CustomerBookingFormPage> {
   bool get _isEdit => widget.bookingId != null;
   bool get _isHire => widget.serviceType == 'hire_driver';
 
+  /// Whether this trip has a real end date to send.
+  ///
+  /// Only a Round Trip (the return leg) and Hire a Driver (a date range) do.
+  /// One Way and Local end when they end, and the form shows them no end-date
+  /// field at all — so for them `_endDate` is never the customer's choice, only
+  /// a leftover from the Round Trip tab, and it must not reach the booking.
+  ///
+  /// `subType` is compared on letters alone because production holds every
+  /// spelling of it: "Round Trip", "round_trip" and "roundtrip" are all real
+  /// rows, and treating one of them as one-way would strip a return date the
+  /// customer really did choose.
+  bool get _hasTripEnd =>
+      _endDate != null &&
+      (_isHire || (_subType ?? '').toLowerCase().replaceAll(RegExp(r'[^a-z]'), '') == 'roundtrip');
+
   // Combined start date + time picker (Hire a Driver "When" box).
   Future<void> _pickStartDateTime() async {
     final d = await showDatePicker(
@@ -519,9 +534,12 @@ class _CustomerBookingFormPageState extends State<CustomerBookingFormPage> {
       'travelDate': ymdString(_date),
       'travelTime': _time.format(context),
       'passengers': _passengers,
-      // Trip end (saved to DB). For Round Trip it is the return; optional otherwise.
-      if (_endDate != null) 'tripEndDate': ymdString(_endDate!),
-      if (_endDate != null && _endTime != null) 'tripEndTime': _endTime!.format(context),
+      // Trip end (saved to DB) — ONLY for the trips that actually have one: a
+      // Round Trip's return, or a Hire a Driver range. Sending it whenever
+      // `_endDate` happened to be set is what put a return date on one-way
+      // bookings.
+      if (_hasTripEnd) 'tripEndDate': ymdString(_endDate!),
+      if (_hasTripEnd && _endTime != null) 'tripEndTime': _endTime!.format(context),
       if (_subType == 'Round Trip' && _endDate != null) 'returnDate': ymdString(_endDate!),
       if (_subType == 'Round Trip' && _endDate != null) 'notes': 'Return date: ${DateFormat('dd-MM-yyyy').format(_endDate!)}',
       // Editing an existing booking: cab-results will UPDATE instead of create.
@@ -651,8 +669,8 @@ class _CustomerBookingFormPageState extends State<CustomerBookingFormPage> {
       if (_m.needsDrop) 'dropCity': _dropCity,
       'travelDate': ymdString(_date),
       'travelTime': _time.format(context),
-      if (_endDate != null) 'tripEndDate': ymdString(_endDate!),
-      if (_endDate != null && _endTime != null) 'tripEndTime': _endTime!.format(context),
+      if (_hasTripEnd) 'tripEndDate': ymdString(_endDate!),
+      if (_hasTripEnd && _endTime != null) 'tripEndTime': _endTime!.format(context),
       if (_m.needsPassengers) 'passengers': _passengers,
       if (_m.needsDuration) 'durationHours': _durationHours,
       // Hire a Driver: total = admin per-day rate × number of days.
@@ -1246,6 +1264,15 @@ class _CustomerBookingFormPageState extends State<CustomerBookingFormPage> {
                 if (t.$1 == 'Round Trip' && _endDate == null) {
                   _endDate = _date.add(const Duration(days: 1));
                   _endTime ??= _time;
+                } else if (t.$1 != 'Round Trip' && !_isHire) {
+                  // Leaving Round Trip has to UNDO the return date, not merely
+                  // stop showing it. A cab booking has no end-date field once
+                  // you are back on One Way or Local, so a date left over from
+                  // a moment on the Round Trip tab was invisible here and still
+                  // went to the server — and the driver's card then announced
+                  // "Return: 10 Dec" on a one-way trip.
+                  _endDate = null;
+                  _endTime = null;
                 }
               }),
               child: AnimatedContainer(
@@ -1292,6 +1319,15 @@ class _CustomerBookingFormPageState extends State<CustomerBookingFormPage> {
                 if (t.$1 == 'Round Trip' && _endDate == null) {
                   _endDate = _date.add(const Duration(days: 1));
                   _endTime ??= _time;
+                } else if (t.$1 != 'Round Trip' && !_isHire) {
+                  // Leaving Round Trip has to UNDO the return date, not merely
+                  // stop showing it. A cab booking has no end-date field once
+                  // you are back on One Way or Local, so a date left over from
+                  // a moment on the Round Trip tab was invisible here and still
+                  // went to the server — and the driver's card then announced
+                  // "Return: 10 Dec" on a one-way trip.
+                  _endDate = null;
+                  _endTime = null;
                 }
               }),
               child: AnimatedContainer(
