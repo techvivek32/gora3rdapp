@@ -201,6 +201,11 @@ export class CustomerBooking {
   @Prop({ type: Types.ObjectId, ref: 'Payment' }) advancePaymentId: Types.ObjectId;
   // Set once the advance is released to the driver's wallet on trip completion.
   @Prop() advanceReleasedAt: Date;
+  /** Set once a prepaid advance has been given BACK to the customer's wallet,
+   *  because the booking was cancelled or expired before the driver earned it.
+   *  It is the claim flag that keeps a refund from being paid out twice, so it
+   *  is written atomically and never cleared. */
+  @Prop() advanceRefundedAt: Date;
 
   // Driver contact snapshot shown to the customer after confirm.
   @Prop({ type: Object })

@@ -56,6 +56,11 @@ class CustomerRequestCard extends StatelessWidget {
     final _total = ((b['estimatedFare'] as num?) ?? 0).toInt();
     final _gst = ((b['gstAmount'] as num?) ?? 0).toInt();
     final fare = ((b['driverEarning'] as num?) ?? (_total - _gst)).toInt();
+    // What the customer has ALREADY paid online, so the caption below can ask
+    // for the balance instead of the whole bill. Without this the card carried
+    // a "Paid Online" badge and "collect ₹11,536 cash" one line apart, and a
+    // driver reading the second line charged a rider who had already paid.
+    final _cash = cashToCollect(b);
     final applied = b['alreadyApplied'] == true;
     // `subType` is free text and reaches us in several shapes — the app writes
     // "One Way", older rows and other writers use "one_way". Uppercasing alone
@@ -242,12 +247,14 @@ class CustomerRequestCard extends StatelessWidget {
           // It sits on its own line rather than beside the amount: the row
           // above already carries vehicle, fuel and transmission, and a
           // caption this long squeezed into it overflows on a narrow phone.
-          if (fare != 0 && _total > fare) ...[
+          if (fare != 0 && _cash != fare) ...[
             SizedBox(height: 2.h),
             Align(
               alignment: Alignment.centerRight,
               child: Text(
-                'you keep · collect ₹$_total cash',
+                _cash == 0
+                    ? 'you keep · paid online, collect nothing'
+                    : 'you keep · collect ₹$_cash cash',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
@@ -358,6 +365,20 @@ Widget _kmInfo(IconData icon, String label) {
     SizedBox(width: 5.w),
     Text(label, style: TextStyle(fontSize: 11.5.sp, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
   ]);
+}
+
+/// The cash the driver actually takes at the end of THIS booking: the bill less
+/// whatever the customer already paid online (0%, 10% or a full 100% advance).
+///
+/// It exists because the bill and the cash stopped being the same number once
+/// customers could prepay. A card that printed the bill told the driver to
+/// collect ₹11,536 from a rider whose wallet had already been charged ₹11,536 —
+/// directly under a green "Paid Online" badge.
+int cashToCollect(Map<String, dynamic> b) {
+  final bill = (b['finalFare'] as num?)?.toInt() ?? (b['estimatedFare'] as num?)?.toInt() ?? 0;
+  final paid = (b['advanceStatus']?.toString() == 'paid') ? ((b['advanceAmount'] as num?)?.toInt() ?? 0) : 0;
+  final due = bill - paid;
+  return due > 0 ? due : 0;
 }
 
 /// Payment badge for a customer-ride card. Tells the driver how the customer is

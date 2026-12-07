@@ -462,10 +462,10 @@ class MyOfferCard extends StatelessWidget {
         (((b['estimatedFare'] as num?) ?? (b['finalFare'] as num?) ?? 0)
             - ((b['gstAmount'] as num?) ?? 0));
     final hold = myOffer['holdAmount'] ?? 0;
-    // What the customer actually hands over: the finished bill where there is
-    // one, otherwise the agreed fare.
-    int collectable(Map b) =>
-        ((b['finalFare'] as num?) ?? (b['estimatedFare'] as num?) ?? 0).toInt();
+    // What the customer actually hands over in cash: the finished bill (or the
+    // agreed fare) LESS any advance they already paid online. `cashToCollect`
+    // is shared with the feed card so both say the same number — see its doc.
+    final cash = cashToCollect(Map<String, dynamic>.from(b));
     final offerStatus = (myOffer['status'] ?? '').toString();
     // Won ONLY if THIS driver's offer was the selected one — not merely because
     // some driver was selected (that would light up losing drivers' cards too).
@@ -609,10 +609,12 @@ class MyOfferCard extends StatelessWidget {
           // it reads as the fare, and then the cash the customer hands over and
           // the total on their invoice are both a different figure. Say which
           // is which, the same way the feed card does.
-          if (collectable(b) > quoted) ...[
+          if (cash != quoted) ...[
             SizedBox(height: 2.h),
             Text(
-              'you keep · collect ₹${collectable(b)} cash',
+              cash == 0
+                  ? 'you keep · paid online, collect nothing'
+                  : 'you keep · collect ₹$cash cash',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(fontSize: 10.sp, fontWeight: FontWeight.w600, color: AppColors.textSecondary),

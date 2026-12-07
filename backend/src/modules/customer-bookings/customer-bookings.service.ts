@@ -237,10 +237,94 @@ export class CustomerBookingsService implements OnModuleInit {
     if (!payment.bookingRef) return false;
     const percent = Number(payment.metadata?.percent) || 0;
     const res = await this.bookingModel.updateOne(
-      { _id: payment.bookingRef, advanceStatus: { $ne: 'paid' } },
+      {
+        _id: payment.bookingRef,
+        advanceStatus: { $ne: 'paid' },
+        // An advance can only attach to a booking that is still alive. Gateway
+        // money arrives on its own schedule — a QR scanned a minute after the
+        // rider gave up, a webhook retried after an expiry — and marking a dead
+        // booking "prepaid" stranded it: completion is what releases an advance
+        // to the driver, and the cancel that would have refunded it has already
+        // run. The caller refunds whatever this rejects.
+        status: { $in: CustomerBookingsService.ADVANCE_LIVE_STATUSES },
+      },
       { $set: { advanceStatus: 'paid', advanceAmount: payment.amount, advancePercent: percent, advancePaymentId: payment._id } },
     );
     return (res.modifiedCount ?? 0) > 0;
+  }
+
+  /** The booking states an advance can still legitimately be paid onto. */
+  private static readonly ADVANCE_LIVE_STATUSES = [
+    CustomerBookingStatus.OPEN,
+    CustomerBookingStatus.CONFIRMED,
+    CustomerBookingStatus.ONGOING,
+  ];
+
+  /**
+   * Land a gateway advance on its booking — or, when it can't land, give it back.
+   *
+   * Every route that confirms Razorpay money (checkout verify, webhook, QR poll)
+   * used to call `applyAdvanceToBooking` and ignore the answer. When the answer
+   * was "no" the money had still been taken: it sat on a SUCCESS payment row
+   * attached to a booking that was cancelled, expired, or already paid by
+   * another route, with nothing downstream that would ever move it again.
+   *
+   * So the refusal is now handled. The money goes to the customer's wallet, the
+   * payment row says REFUNDED and why, and the claim is made on the payment row
+   * itself so a retried webhook cannot credit the same rupees twice.
+   */
+  private async settleAdvancePayment(payment: PaymentDocument): Promise<void> {
+    if (await this.applyAdvanceToBooking(payment)) return;
+
+    const booking: any = await this.bookingModel.findById(payment.bookingRef).lean();
+    const why = !booking
+      ? 'that booking no longer exists'
+      : booking.advanceStatus === 'paid' && String(booking.advancePaymentId) !== String(payment._id)
+        ? 'this advance had already been paid'
+        : `the booking was ${booking.status} before this payment arrived`;
+
+    const claimed = await this.paymentModel.findOneAndUpdate(
+      { _id: payment._id, status: PaymentStatus.SUCCESS },
+      { $set: { status: PaymentStatus.REFUNDED, 'metadata.refundedTo': 'customer_wallet', 'metadata.refundReason': why } },
+    );
+    if (!claimed) return; // another call already refunded it
+
+    const rupees = Math.max(0, Math.round(payment.amount || 0));
+    if (rupees <= 0) return;
+    await this.creditCustomerWallet(
+      payment.userId,
+      rupees,
+      payment.bookingRef,
+      `Advance refunded — ${why}${booking?.bookingId ? ` · ${booking.bookingId}` : ''}`,
+    );
+    this.logger.warn(`Advance of ₹${rupees} could not be applied (${why}) — refunded to the customer wallet`);
+  }
+
+  /**
+   * Put rupees into a customer's wallet, with the ledger row and the push that
+   * have to go with them. Shared by every refund path so a customer always sees
+   * the same row and the same message, wherever the money came back from.
+   */
+  private async creditCustomerWallet(
+    customerId: Types.ObjectId,
+    rupees: number,
+    bookingRef: Types.ObjectId | undefined,
+    note: string,
+  ): Promise<void> {
+    await this.userModel.updateOne({ _id: customerId }, { $inc: { customerWalletBalance: rupees } });
+    await this.txModel.create({
+      userId: customerId,
+      wallet: 'customer',
+      amount: rupees,
+      type: 'credit',
+      status: 'success',
+      source: 'refund',
+      bookingRef,
+      note,
+    });
+    this.notifications.notifyUser(customerId, '💸 Advance refunded',
+      `₹${rupees} is back in your wallet — ${note.replace(/^Advance refunded — /, '').split(' · ')[0]}.`,
+      { type: 'customer_advance_refunded', amount: String(rupees) }).catch(() => {});
   }
 
   /**
@@ -356,13 +440,17 @@ export class CustomerBookingsService implements OnModuleInit {
    * order; idempotent via the conditional status flip.
    */
   async applyAdvanceByOrderId(razorpayOrderId: string, razorpayPaymentId?: string): Promise<void> {
+    // PENDING is the only state a payment may be confirmed FROM. The guard used
+    // to be "not SUCCESS", which also matched a row already refunded — so a
+    // retried webhook flipped a refunded advance back to SUCCESS and paid the
+    // customer out a second time.
     const payment = await this.paymentModel.findOneAndUpdate(
-      { razorpayOrderId, bookingRef: { $ne: null }, status: { $ne: PaymentStatus.SUCCESS } },
+      { razorpayOrderId, bookingRef: { $ne: null }, status: PaymentStatus.PENDING },
       { status: PaymentStatus.SUCCESS, ...(razorpayPaymentId ? { razorpayPaymentId } : {}) },
       { new: true },
     );
-    if (!payment) return; // not a booking advance, or already applied
-    await this.applyAdvanceToBooking(payment);
+    if (!payment) return; // not a booking advance, or already settled/refunded
+    await this.settleAdvancePayment(payment);
     this.logger.log(`Booking advance applied via webhook for order ${razorpayOrderId}`);
   }
 
@@ -374,17 +462,23 @@ export class CustomerBookingsService implements OnModuleInit {
       await this.paymentModel.findOneAndUpdate({ razorpayOrderId: data.razorpayOrderId }, { status: PaymentStatus.FAILED });
       throw new BadRequestException('Payment verification failed');
     }
+    // Only a PENDING payment may be confirmed — see the note in
+    // `applyAdvanceByOrderId`. A refunded row must never be revived.
     const payment = await this.paymentModel.findOneAndUpdate(
-      { razorpayOrderId: data.razorpayOrderId, status: { $ne: PaymentStatus.SUCCESS } },
+      { razorpayOrderId: data.razorpayOrderId, status: PaymentStatus.PENDING },
       { status: PaymentStatus.SUCCESS, razorpayPaymentId: data.razorpayPaymentId, razorpaySignature: data.razorpaySignature },
       { new: true },
     );
     if (!payment) {
       const existing = await this.paymentModel.findOne({ razorpayOrderId: data.razorpayOrderId });
       if (existing?.status === PaymentStatus.SUCCESS) return { message: 'Advance already paid' };
+      if (existing?.status === PaymentStatus.REFUNDED) {
+        return { message: 'This payment was refunded to your wallet' };
+      }
+      if (existing) throw new BadRequestException('This payment can no longer be confirmed');
       throw new NotFoundException('Payment not found');
     }
-    await this.applyAdvanceToBooking(payment);
+    await this.settleAdvancePayment(payment);
     return { message: 'Advance paid', data: { advanceAmount: payment.amount } };
   }
 
@@ -401,7 +495,7 @@ export class CustomerBookingsService implements OnModuleInit {
         if (count > 0 || (received > 0 && received >= Number(payment.amount || 0) * 100)) {
           payment.status = PaymentStatus.SUCCESS;
           await payment.save();
-          await this.applyAdvanceToBooking(payment);
+          await this.settleAdvancePayment(payment);
         }
       } catch (e: any) {
         this.logger.warn(`Advance QR reconcile failed ${paymentId}: ${e?.message}`);
@@ -521,6 +615,56 @@ export class CustomerBookingsService implements OnModuleInit {
     });
   }
 
+  /**
+   * Give a prepaid advance back when the booking dies before the driver earns it.
+   *
+   * The advance leaves the customer the moment they pay it, and the driver is
+   * only credited when the trip COMPLETES (see the release in `verifyTripOtp`).
+   * Every other ending — the customer cancels, the driver cancels, nobody is
+   * selected and it expires — therefore used to leave the money belonging to
+   * nobody: debited from the customer, never credited to anyone, and absent
+   * from both ledgers. The cancellation policy the app prints for the customer
+   * ("Free cancellation before the driver starts the trip") promises otherwise.
+   *
+   * It always lands in the CUSTOMER WALLET. For a wallet advance that is an
+   * exact reversal of the debit; a card/UPI advance becomes wallet money rather
+   * than a bank refund, because nothing here talks to Razorpay's refunds API.
+   *
+   * `advanceRefundedAt` is claimed atomically and `advanceReleasedAt` must still
+   * be empty, so a retried request, two cancels racing, or a cancel arriving
+   * after the driver was already paid can never pay the advance out twice.
+   *
+   * @returns the rupees refunded, or 0 when there was nothing to give back.
+   */
+  private async refundAdvanceToCustomer(bookingId: Types.ObjectId, why: string): Promise<number> {
+    // `field: null` matches "missing" as well as "null" in Mongo, which is what
+    // we want: these two are only ever set, never initialised.
+    const claimed = await this.bookingModel.findOneAndUpdate(
+      {
+        _id: bookingId,
+        advanceStatus: 'paid',
+        advanceAmount: { $gt: 0 },
+        advanceReleasedAt: null,
+        advanceRefundedAt: null,
+      },
+      { $set: { advanceRefundedAt: new Date() } },
+    );
+    if (!claimed) return 0;
+
+    const rupees = Math.max(0, Math.round(claimed.advanceAmount || 0));
+    if (rupees <= 0) return 0;
+
+    await this.creditCustomerWallet(claimed.customerId, rupees, claimed._id, `Advance refunded — ${why} · ${claimed.bookingId}`);
+    if (claimed.advancePaymentId) {
+      await this.paymentModel.updateOne(
+        { _id: claimed.advancePaymentId },
+        { $set: { status: PaymentStatus.REFUNDED, 'metadata.refundedTo': 'customer_wallet', 'metadata.refundReason': why } },
+      );
+    }
+    this.logger.log(`Refunded ₹${rupees} advance to customer wallet for ${claimed.bookingId} (${why})`);
+    return rupees;
+  }
+
   // ─── Auto-expiry: release holds on OPEN bookings past their expiry ──────────
 
   /**
@@ -554,6 +698,8 @@ export class CustomerBookingsService implements OnModuleInit {
         }
         booking.status = CustomerBookingStatus.EXPIRED;
         await booking.save();
+        // Nobody was ever selected, so a prepaid advance has to go back.
+        await this.refundAdvanceToCustomer(booking._id, 'booking expired with no driver');
         this.notifications.notifyUser(booking.customerId, 'Booking Expired',
           `Your ${booking.serviceType} booking ${booking.bookingId} expired with no driver selected.`,
           { type: 'customer_booking_expired', bookingId: booking.bookingId }).catch(() => {});
@@ -1437,6 +1583,11 @@ export class CustomerBookingsService implements OnModuleInit {
       fresh.tripOtpExpiresAt = undefined as any;
       await fresh.save();
     }
+
+    // The trip never completed, so no fare was earned: whatever the customer
+    // prepaid goes back to their wallet. Runs after the save() above so it reads
+    // the final advance fields, and is a no-op when nothing was prepaid.
+    await this.refundAdvanceToCustomer(booking._id, 'you cancelled this booking');
 
     if (claimed.selectedDriverId) {
       this.notifications.notifyUser(claimed.selectedDriverId, 'Booking Cancelled',
@@ -2458,13 +2609,15 @@ export class CustomerBookingsService implements OnModuleInit {
     if ([CustomerBookingStatus.COMPLETED, CustomerBookingStatus.CANCELLED].includes(booking.status)) {
       throw new BadRequestException('Booking already closed');
     }
-    // No wallet holds/commitment on customer bookings anymore, so a driver cancel
-    // just releases the booking back — nothing to settle or refund.
+    // The driver keeps no commitment on a cancel of their own — that stays
+    // settled as the cost of dropping a confirmed trip. The CUSTOMER, though,
+    // did nothing wrong, so any advance they prepaid goes straight back.
     booking.status = CustomerBookingStatus.CANCELLED;
     booking.cancelledAt = new Date();
     booking.cancelledBy = 'driver';
     booking.cancelReason = reason || '';
     await booking.save();
+    await this.refundAdvanceToCustomer(booking._id, 'your driver cancelled');
     this.notifications.notifyUser(booking.customerId, 'Booking Cancelled',
       `Your driver cancelled booking ${booking.bookingId}. Please book again.`,
       { type: 'customer_booking_cancelled', bookingId: booking.bookingId }).catch(() => {});

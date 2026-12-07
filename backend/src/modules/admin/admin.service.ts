@@ -2099,10 +2099,55 @@ export class AdminService {
    *
    * Still excludes the thing the id was there to exclude: admin wallet
    * adjustments and manual entries have neither id.
+   *
+   * It also excludes a rider's BOOKING ADVANCE, which shares this collection but
+   * is not ours. A customer who prepays 10% or 100% of a fare is paying the
+   * DRIVER through us: the whole amount is credited to the driver's wallet when
+   * the trip completes, and our earning on that booking is the commission,
+   * counted separately from `walletTransactions` (source 'settle'). Counting the
+   * advance here would book someone else's money as our revenue — and book it
+   * wrong, because `payments.amount` is paise for a plan but rupees for an
+   * advance, so the sum below divided a rupee figure by 100.
    */
   private readonly _realPlanPayment = {
     $or: [{ razorpayPaymentId: this._hasRazorpayId }, { razorpayQrId: this._hasRazorpayId }],
+    'metadata.purpose': { $ne: 'booking_advance' },
   };
+
+  /**
+   * One row of the Payments table, in the unit that table reads.
+   *
+   * `payments.amount` is not one unit. A plan purchase stores PAISE, mirroring
+   * the Razorpay order it was created from; a booking advance stores RUPEES.
+   * The admin table divides every row by 100, so a ₹11,536 advance printed as
+   * ₹115.36 — and the "total collected" card above it added the same wrong
+   * figure. Until the column is migrated to a single unit, scale the rupee rows
+   * here, where the shape is already being normalised.
+   *
+   * It also names the row: an advance has no `planId`, so the Plan column was
+   * blank and the method fell back to "razorpay" even when it was paid out of
+   * the customer's wallet.
+   */
+  private static paymentRow(p: any) {
+    const isAdvance = p?.metadata?.purpose === 'booking_advance';
+    const rupeesPerUnit = isAdvance ? 100 : 1; // advance is in rupees, plans in paise
+    return {
+      _id: p._id,
+      orderId: p.orderId,
+      userId: p.userId,
+      planId: isAdvance
+        ? { name: `Booking Advance${p.metadata?.percent ? ` (${p.metadata.percent}%)` : ''}`, membershipType: 'booking' }
+        : p.planId,
+      amount: (Number(p.amount) || 0) * rupeesPerUnit,
+      // An advance paid by card/UPI stores no `method`, and the old fallback
+      // called it "razorpay" — which is what the Page Revenue card adds up. The
+      // rider's advance is the driver's money, so it is named for what it is and
+      // stays out of that total. The Razorpay ids are still on the row.
+      method: p.method || (isAdvance ? 'advance' : 'razorpay'),
+      status: p.status,
+      createdAt: p.createdAt,
+    };
+  }
 
   // `plansOnly` counts only plan/subscription purchases (excludes wallet top-ups).
   // Used for the franchise dashboard, whose revenue = plan buys by its city's users.
@@ -2212,25 +2257,23 @@ export class AdminService {
 
     // Normalize both into the same shape
     const unified = [
-      ...payments.map((p: any) => ({
-        _id: p._id,
-        orderId: p.orderId,
-        userId: p.userId,
-        planId: p.planId,
-        amount: p.amount,
-        method: p.method || 'razorpay',
-        status: p.status,
-        createdAt: p.createdAt,
-      })),
+      ...payments.map((p: any) => AdminService.paymentRow(p)),
       ...walletTxns.map((w: any) => {
         const isTransfer = w.source === 'transfer';
         // Name the other party, so a transfer says who the money went to / came from.
         const other = w.counterpartyId?.mobile ?? '';
+        // A refund or a booking debit is not a top-up and never came through the
+        // gateway, so it must not be labelled "Wallet Top-up / razorpay" — the
+        // card above this table adds up exactly the razorpay rows.
         const label = isTransfer
           ? `Transfer ${w.type === 'debit' ? 'to' : 'from'}: ${other || 'user'}`
           : w.source === 'admin'
             ? 'Wallet Adjustment'
-            : 'Wallet Top-up';
+            : w.source === 'refund'
+              ? 'Refund'
+              : w.source === 'booking'
+                ? 'Booking Payment'
+                : 'Wallet Top-up';
 
         return {
           _id: w._id,
@@ -2238,7 +2281,13 @@ export class AdminService {
           userId: w.userId,
           planId: { name: label, membershipType: 'wallet' },
           amount: (w.amount || 0) * 100,
-          method: isTransfer ? 'transfer' : w.source === 'admin' ? 'admin' : 'razorpay',
+          method: isTransfer
+            ? 'transfer'
+            : w.source === 'admin'
+              ? 'admin'
+              : ['refund', 'booking', 'hold', 'release', 'settle'].includes(w.source)
+                ? w.source
+                : 'razorpay',
           status: w.status,
           createdAt: w.createdAt,
         };
@@ -2449,25 +2498,23 @@ export class AdminService {
     // Normalize both into the payments-table shape. Wallet amounts are in rupees,
     // Payment amounts are in paise (the UI divides by 100), so scale wallet ×100.
     const unified = [
-      ...payments.map((p: any) => ({
-        _id: p._id,
-        orderId: p.orderId,
-        userId: p.userId,
-        planId: p.planId,
-        amount: p.amount,
-        method: p.method || 'razorpay',
-        status: p.status,
-        createdAt: p.createdAt,
-      })),
+      ...payments.map((p: any) => AdminService.paymentRow(p)),
       ...walletTxns.map((w: any) => {
         const isTransfer = w.source === 'transfer';
         // Name the other party, so a transfer says who the money went to / came from.
         const other = w.counterpartyId?.mobile ?? '';
+        // A refund or a booking debit is not a top-up and never came through the
+        // gateway, so it must not be labelled "Wallet Top-up / razorpay" — the
+        // card above this table adds up exactly the razorpay rows.
         const label = isTransfer
           ? `Transfer ${w.type === 'debit' ? 'to' : 'from'}: ${other || 'user'}`
           : w.source === 'admin'
             ? 'Wallet Adjustment'
-            : 'Wallet Top-up';
+            : w.source === 'refund'
+              ? 'Refund'
+              : w.source === 'booking'
+                ? 'Booking Payment'
+                : 'Wallet Top-up';
 
         return {
           _id: w._id,
@@ -2475,7 +2522,13 @@ export class AdminService {
           userId: w.userId,
           planId: { name: label, membershipType: 'wallet' },
           amount: (w.amount || 0) * 100,
-          method: isTransfer ? 'transfer' : w.source === 'admin' ? 'admin' : 'razorpay',
+          method: isTransfer
+            ? 'transfer'
+            : w.source === 'admin'
+              ? 'admin'
+              : ['refund', 'booking', 'hold', 'release', 'settle'].includes(w.source)
+                ? w.source
+                : 'razorpay',
           status: w.status,
           createdAt: w.createdAt,
         };
