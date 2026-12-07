@@ -88,6 +88,14 @@ export class FirebaseService implements OnModuleInit {
             alert: { title: notification.title, body: notification.body },
             sound: 'default',
             badge: 1,
+            // Without content-available iOS shows the tray entry but never
+            // wakes the app, so `firebaseMessagingBackgroundHandler` does not
+            // run and `message.data` is only seen if the user taps. The whole
+            // data payload (type, ids, route, posterMobile) is what the app
+            // routes on, so set it. Legal here because every one of these
+            // pushes carries an alert too — a content-available push with no
+            // alert is the silent kind Apple throttles.
+            contentAvailable: true,
           },
         },
       },

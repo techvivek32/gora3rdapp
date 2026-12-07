@@ -132,17 +132,47 @@ class PushNotificationService {
   /// retires it in the same breath — otherwise the account keeps BOTH, FCM
   /// delivers to both while the old one is still registered, and this phone
   /// shows every booking alert twice.
+  /// Whether the refresh listener is already attached, so a second call to
+  /// `registerToken()` does not post the same token twice.
+  bool _refreshBound = false;
+
   Future<void> registerToken() async {
+    // Attached FIRST, and deliberately OUTSIDE the try below.
+    //
+    // On iOS `getToken()` does not wait for APNs — it throws
+    // `[firebase_messaging/apns-token-not-set]` when Apple has not answered the
+    // registration yet, which on a cold start it usually has not by the time
+    // the home screen mounts. This listener used to sit *after* that call in
+    // the same try block, so the throw jumped straight to the catch and the
+    // listener was never attached: the device then ignored the token FCM
+    // handed out a second later and registered nothing at all, for the whole
+    // run of the app, with the only trace a debugPrint. That is iOS push
+    // silently never working — Android was unaffected, which is why it went
+    // unnoticed.
+    if (!_refreshBound) {
+      _refreshBound = true;
+      FirebaseMessaging.instance.onTokenRefresh.listen((t) async {
+        await _postToken(t, previous: _lastToken);
+        _lastToken = t;
+      });
+    }
+
     try {
+      // iOS only hands out an FCM token once it holds an APNs token, so wait
+      // for that instead of racing it. ~5s is many times longer than the
+      // handshake normally takes; if it still is not there, the listener above
+      // picks the token up whenever it does arrive.
+      if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
+        for (var i = 0; i < 10; i++) {
+          if (await FirebaseMessaging.instance.getAPNSToken() != null) break;
+          await Future<void>.delayed(const Duration(milliseconds: 500));
+        }
+      }
       final token = await FirebaseMessaging.instance.getToken();
       if (token != null) {
         await _postToken(token);
         _lastToken = token;
       }
-      FirebaseMessaging.instance.onTokenRefresh.listen((t) async {
-        await _postToken(t, previous: _lastToken);
-        _lastToken = t;
-      });
     } catch (e) {
       debugPrint('FCM token register error: $e');
     }
