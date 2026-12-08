@@ -37,6 +37,15 @@
  * Adding a route: write both directions, keep `lede` to one or two sentences,
  * two or three `road` paragraphs, and two or three `faqs` that a generic page
  * could not answer. Routes with no entry here render exactly as before.
+ *
+ * Destination routes are in here too, at the bottom — Ahmedabad to Somnath,
+ * Mumbai to Shirdi, Vadodara to Kevadia and the rest. They get the same
+ * treatment for a different reason: a route between two cities competes with
+ * other cab sites, while a route to a temple competes with travel blogs that
+ * cannot quote a fare and operator sites that cannot describe the road. Saying
+ * both on one page is the opening. The place itself is described once, in
+ * `src/lib/destinations.ts`, and shown on every route into it; what goes here
+ * is only the road.
  */
 
 export interface RouteTip {
@@ -1214,6 +1223,651 @@ const COPY: Record<string, RouteCopy> = {
           'Yes — a one way booking is charged on the distance you travel with no return leg added. ' +
           'If you need the car in Surat for a day or two, a round trip or a local package normally ' +
           'works out better.',
+      },
+    ],
+  },
+  // ───────────────────── Ahmedabad / Rajkot ↔ Somnath ─────────────────────
+  'ahmedabad-to-somnath': {
+    lede:
+      'Almost everybody drives to Somnath the inland way, through Rajkot and Junagadh, because ' +
+      'the coastal road south of Bhavnagar is prettier and costs you most of a morning.',
+    metaHook:
+      'Via Bagodara, Chotila, Rajkot and Junagadh. Add Gir or Dwarka and it becomes one hire instead of two trips.',
+    road: [
+      'The road out of Ahmedabad runs through Bagodara and Limbdi and then past Chotila, where ' +
+        'the hilltop Chamunda temple sits above the highway and where more or less every car on ' +
+        'this route stops for tea whether it meant to or not. It is four lanes and fast as far as ' +
+        'Rajkot.',
+      'After Rajkot it narrows in places through Gondal, Jetpur and Junagadh, and the last stretch ' +
+        'past Keshod into Veraval is the slowest part of the day — single carriageway, villages and ' +
+        'tractors. Somnath itself is on the far side of Veraval, right on the shore.',
+      'The alternative, down through Bhavnagar and Talaja and along the coast, is a genuinely ' +
+        'beautiful drive and a much slower one. Take it if the drive is the point; take the Rajkot ' +
+        'road if the darshan is.',
+    ],
+    tips: [
+      {
+        title: 'Leave early enough to arrive before dark',
+        body:
+          'The temple is lit at night and there is a sound and light show after sunset, so an ' +
+          'afternoon arrival gets you the evening as well as the next morning. Leaving Ahmedabad ' +
+          'at first light is the difference between that and checking in tired.',
+      },
+      {
+        title: 'Gir is a night of its own, not a stop',
+        body:
+          'Sasan Gir sits off the Junagadh road and a safari has to be booked for a fixed slot, so ' +
+          'it does not fit into the drive down. Trying anyway means arriving at Somnath late with ' +
+          'nothing seen properly.',
+      },
+      {
+        title: 'Pair it with Dwarka in one hire',
+        body:
+          'The coastal road between Somnath and Dwarka is good, and the two together are the reason ' +
+          'most people hire a car in Saurashtra at all. One round trip from Ahmedabad covering both ' +
+          'costs less than two separate journeys and saves a day.',
+      },
+    ],
+    stops: [
+      { name: 'Chotila', note: 'Hilltop Chamunda temple above the highway; the standard tea stop.' },
+      { name: 'Gondal', note: 'Naulakha Palace and the royal car collection, if you have an hour.' },
+      { name: 'Junagadh', note: 'Uparkot fort and the foot of Girnar, both worth a half day of their own.' },
+    ],
+    faqs: [
+      {
+        q: 'Which route does the driver take from Ahmedabad to Somnath?',
+        a:
+          'The Rajkot and Junagadh road, unless you ask for otherwise. It is the fastest of the ' +
+          'three and the only one that is four lanes for most of its length.',
+      },
+      {
+        q: 'Can I visit Dwarka on the same booking?',
+        a:
+          'Yes, and it is the usual way to do it. Book a round trip and name both places; the car ' +
+          'stays with you and the fare is worked out on the whole distance driven rather than as ' +
+          'two trips.',
+      },
+      {
+        q: 'Does the driver wait while we are at the temple?',
+        a:
+          'On a round trip the car and driver stay with you for the entire booking, including the ' +
+          'hours the car is parked outside. A one way drop ends when you arrive.',
+      },
+    ],
+  },
+  'somnath-to-ahmedabad': {
+    lede:
+      'The drive back is the same road in reverse, and the only real decision is whether you leave ' +
+      'after the morning darshan or after the evening one.',
+    metaHook:
+      'Veraval, Junagadh, Rajkot and Chotila. Leave by mid-afternoon to be off the Junagadh stretch before dark.',
+    road: [
+      'Getting out of Veraval and past Keshod is the slow part, and it is slower in the afternoon ' +
+        'than it was on the way down. Once you are through Junagadh and Jetpur the road opens up ' +
+        'and the rest of the way to Ahmedabad is easy driving.',
+      'Most people underestimate this leg because the map looks the same both ways. The difference ' +
+        'is that you are starting from a small town rather than a city, so the first hour is the ' +
+        'worst hour instead of the best one.',
+    ],
+    tips: [
+      {
+        title: 'Staying for the evening show means a night drive',
+        body:
+          'It is a long way to Ahmedabad once it is dark, and the Junagadh stretch is not a road ' +
+          'to hurry on at night. Either leave by mid-afternoon or plan a second night and go in ' +
+          'the morning.',
+      },
+      {
+        title: 'Diu is an add-on, not a detour',
+        body:
+          'Diu is east of Somnath rather than on the Ahmedabad road, so it works as a night of its ' +
+          'own before you turn for home.',
+      },
+    ],
+    faqs: [
+      {
+        q: 'What time should I leave Somnath for Ahmedabad?',
+        a:
+          'By mid-afternoon if you want to be past Junagadh in daylight. The evening sound and ' +
+          'light show is worth staying for, but it turns the journey into a night drive.',
+      },
+      {
+        q: 'Is a one way Somnath to Ahmedabad drop available?',
+        a:
+          'Yes. It is charged on the distance you travel with no return leg added, which is the ' +
+          'right choice if you came down with a different car or arrived by train.',
+      },
+    ],
+  },
+
+  // ─────────────────────────── Mumbai ↔ Shirdi ────────────────────────────
+  'mumbai-to-shirdi': {
+    lede:
+      'The whole journey turns on one climb, the ghat above Kasara. Clear it before the trucks do ' +
+      'and this is a comfortable half day; sit in it and nothing afterwards makes up the time.',
+    metaHook:
+      'Via Kasara ghat, Igatpuri, Nashik and Sinnar. Leave before 5am to be above the ghat ahead of the truck traffic.',
+    road: [
+      'The route almost every driver takes is the Nashik highway out through Thane and Kalyan, up ' +
+        'the ghat past Kasara and Igatpuri, then Nashik and Sinnar before the turn for Shirdi. The ' +
+        'road is good throughout. The climb is the bottleneck, and it is a bottleneck made of ' +
+        'trucks rather than of cars.',
+      'The second option goes inland through Malshej Ghat and Narayangaon and joins the Pune road ' +
+        'near Sangamner. It is longer and slower, and worth it only in the monsoon, when Malshej ' +
+        'is one of the better drives in Maharashtra.',
+      'Shirdi itself is a small town built entirely around the Samadhi Mandir, so the last few ' +
+        'kilometres are slow at any hour and the car cannot get close to the temple. Drivers drop ' +
+        'at the nearest permitted point and wait in the parking area.',
+    ],
+    tips: [
+      {
+        title: 'Leave before 5am',
+        body:
+          'This is the single thing that decides how long the trip takes. Before five you are ' +
+          'above the ghat with clear road ahead; after seven you are behind the trucks that left ' +
+          'at five.',
+      },
+      {
+        title: 'Shani Shingnapur on the same hire',
+        body:
+          'Shingnapur is close enough to Shirdi that most bookings add it, and it is far cheaper ' +
+          'as part of the same round trip than as a separate trip later. Saturdays there are very ' +
+          'busy.',
+      },
+      {
+        title: 'Nashik on the way back, not on the way there',
+        body:
+          'Trimbakeshwar and the Nashik vineyards are both on this road, but stopping on the way ' +
+          'out costs you the darshan. Do Shirdi first and keep Nashik for the return.',
+      },
+    ],
+    stops: [
+      { name: 'Igatpuri', note: 'Top of the ghat; the usual breakfast halt and the last easy stop before Nashik.' },
+      { name: 'Nashik', note: 'Trimbakeshwar Jyotirlinga is a short drive from the city.' },
+      { name: 'Sinnar', note: 'The turn for Shirdi, and the Gondeshwar temple if you have time.' },
+    ],
+    faqs: [
+      {
+        q: 'How early should I leave Mumbai for Shirdi?',
+        a:
+          'Before 5am. The Kasara ghat is the only real obstacle on this route and it is clear at ' +
+          'that hour; by mid-morning the same climb can take several times as long.',
+      },
+      {
+        q: 'Can I do Mumbai to Shirdi and back in one day?',
+        a:
+          'It is done, but it means being in the car from before dawn until late at night with a ' +
+          'queue in the middle of it. A night in Shirdi makes the same booking a far better trip.',
+      },
+      {
+        q: 'Does the car go up to the temple?',
+        a:
+          'No. Shirdi restricts vehicles near the Samadhi Mandir, so the driver drops you at the ' +
+          'nearest permitted point and waits in the parking area until you are done.',
+      },
+    ],
+  },
+  'shirdi-to-mumbai': {
+    lede:
+      'Going back you have the ghat in your favour and the Thane traffic against you, which moves ' +
+      'the difficulty of the journey to the last hour instead of the first.',
+    metaHook:
+      'Sinnar, Nashik, down the ghat to Kasara, then Thane. Avoid a Sunday evening arrival if you can.',
+    road: [
+      'The road out of Shirdi through Sinnar and Nashik is quick, and the descent past Igatpuri ' +
+        'and Kasara is easier downhill than up. What catches people is what happens after that: ' +
+        'everything that left Nashik and Pune for Mumbai converges on the same few roads into ' +
+        'Thane.',
+      'Sunday evening is the worst version of this, because the whole weekend comes home at once. ' +
+        'A Monday morning departure, or leaving Shirdi straight after the morning darshan, both ' +
+        'avoid it.',
+    ],
+    tips: [
+      {
+        title: 'Nashik fits on this leg',
+        body:
+          'Trimbakeshwar, and the vineyards on the Gangapur road, are both a short detour from the ' +
+          'highway and both work better on the way home than on the way out.',
+      },
+      {
+        title: 'Say which part of Mumbai you are going to',
+        body:
+          'The difference between Thane, the western suburbs and south Mumbai is an hour or more ' +
+          'at the end of a long day. Telling the driver early lets them pick the right way in.',
+      },
+    ],
+    faqs: [
+      {
+        q: 'What time should I leave Shirdi for Mumbai?',
+        a:
+          'Straight after the morning darshan if you can. The highway is quick; it is the arrival ' +
+          'into Thane and the suburbs that decides how long the day feels, and that is worst in ' +
+          'the evening.',
+      },
+      {
+        q: 'Can we stop at Nashik on the way back?',
+        a:
+          'Yes. Trimbakeshwar and the vineyards are both close to the highway, and a round trip ' +
+          'booking covers the detour — the fare is worked out on the distance actually driven.',
+      },
+    ],
+  },
+
+  // ──────────────────────────── Pune ↔ Shirdi ─────────────────────────────
+  'pune-to-shirdi': {
+    lede:
+      'Two roads, and which you want depends on whether Shani Shingnapur is on your list: the ' +
+      'Sangamner road is faster, the Ahmednagar road passes the shrine.',
+    metaHook:
+      'Sangamner for speed, Ahmednagar if you want Shani Shingnapur too. Clear Chakan before 7am either way.',
+    road: [
+      'The quick way is the Nashik road north out of Pune through Chakan, Rajgurunagar, ' +
+        'Narayangaon and Alephata, turning off at Sangamner for the last run into Shirdi. It is the ' +
+        'shorter of the two and the better surface.',
+      'The other way goes east to Ahmednagar and then north, which adds distance but puts Shani ' +
+        'Shingnapur almost on the line. If you were going to visit the shrine anyway, this is the ' +
+        'route that costs you nothing to do it.',
+      'The Chakan stretch immediately out of Pune is industrial and heavy with trucks. It is the ' +
+        'only genuinely slow part of either route, and it is slow in the morning rush and again in ' +
+        'the evening.',
+    ],
+    tips: [
+      {
+        title: 'Decide about Shingnapur before you set off',
+        body:
+          'It changes the route, not just the itinerary. Adding it after you have already taken ' +
+          'the Sangamner road means doubling back, and that is a real detour rather than a short ' +
+          'one.',
+      },
+      {
+        title: 'Clear Chakan early',
+        body:
+          'Out of Pune before 7am and the industrial belt is quiet. Leave at nine and you spend ' +
+          'the first hour behind trucks for no reason.',
+      },
+    ],
+    stops: [
+      { name: 'Narayangaon', note: 'The usual breakfast halt on the Sangamner route.' },
+      { name: 'Ahmednagar', note: 'On the eastern route; the fort, and Shani Shingnapur nearby.' },
+    ],
+    faqs: [
+      {
+        q: 'Can I visit Shani Shingnapur on the way to Shirdi from Pune?',
+        a:
+          'Yes, and it is the reason to take the Ahmednagar route rather than the Sangamner one. ' +
+          'Say so when you book, so the driver plans it that way from the start.',
+      },
+      {
+        q: 'Is Pune to Shirdi a comfortable day trip?',
+        a:
+          'More comfortable than the same trip from Mumbai, because there is no ghat in the way. ' +
+          'Leaving early and returning the same evening is normal on this route.',
+      },
+    ],
+  },
+  'shirdi-to-pune': {
+    lede:
+      'The return is straightforward — Sangamner, Alephata, Narayangaon — right up to Chakan, ' +
+      'where you rejoin Pune traffic and the last part takes as long as it takes.',
+    metaHook:
+      'Sangamner and Narayangaon, then Chakan into Pune. The industrial belt is the only slow stretch.',
+    road: [
+      'Shirdi to Sangamner and down the Pune road is easy, open driving most of the way. The ' +
+        'landscape flattens and there is little to slow you until the Chakan belt, which is busy ' +
+        'with trucks at almost any hour and worse at shift change.',
+      'If you did not visit Shani Shingnapur on the way up, the Ahmednagar road home is the second ' +
+        'chance. It is longer, so it is a decision rather than a detour.',
+    ],
+    tips: [
+      {
+        title: 'Shingnapur works on the return too',
+        body:
+          'Going back via Ahmednagar adds distance but takes in the shrine, which is usually ' +
+          'cheaper than booking a separate trip for it from Pune later.',
+      },
+      {
+        title: 'Give the driver your Pune address early',
+        body:
+          'Hinjawadi, Kothrud and Camp are very different arrivals. Knowing which one you want ' +
+          'lets the driver choose the right entry into the city rather than crossing it.',
+      },
+    ],
+    faqs: [
+      {
+        q: 'How long does Shirdi to Pune take?',
+        a:
+          'The highway part is quick and predictable; the variable is Chakan and the entry into ' +
+          'Pune. The measured driving time is shown above, and an hour either side of it is normal ' +
+          'depending on when you arrive.',
+      },
+      {
+        q: 'Can we go back via Ahmednagar and Shani Shingnapur?',
+        a:
+          'Yes. It is longer than the Sangamner road, and a round trip is charged on the distance ' +
+          'actually driven, so the extra shows in the fare rather than in a second booking.',
+      },
+    ],
+  },
+
+  // ───────────────── Vadodara ↔ Statue of Unity (Kevadia) ─────────────────
+  'vadodara-to-statue-of-unity': {
+    lede:
+      'Kevadia is close enough to Vadodara to feel like a morning out and big enough to swallow a ' +
+      'whole day, which is the mistake most first visits make.',
+    metaHook:
+      'An easy drive through Dabhoi and Rajpipla. Book the viewing gallery slot before you leave — it sells out at weekends.',
+    road: [
+      'The drive is short and uncomplicated: out of Vadodara and south-east through Dabhoi and ' +
+        'Bodeli, or through Karjan, then Rajpipla before the approach to Kevadia. The last stretch ' +
+        'along the Narmada is the good part, and it is two lanes with slow local traffic rather ' +
+        'than highway.',
+      'Private vehicles do not drive up to the statue. Cars stop at a designated parking area and ' +
+        'shuttles run from there, so your driver waits with the car while you are inside — which is ' +
+        'why a round trip rather than a drop is the normal booking for this one.',
+    ],
+    tips: [
+      {
+        title: 'Book the gallery slot first',
+        body:
+          'The viewing gallery inside the statue is a timed, separate ticket and it does sell out ' +
+          'on weekends and holidays. There is nothing to be done about it once you have driven ' +
+          'down, so book before you set off.',
+      },
+      {
+        title: 'It is several attractions, not one',
+        body:
+          'The statue, the valley of flowers, the jungle safari, the cactus garden and the river ' +
+          'cruise are spread over a few kilometres and ticketed separately. Pick two or three ' +
+          'rather than trying for all of them.',
+      },
+      {
+        title: 'Go in winter, and go early',
+        body:
+          'There is very little shade on the dam or the approach, and an afternoon there between ' +
+          'March and June is punishing. November to February, arriving in the morning, is a ' +
+          'different experience entirely.',
+      },
+    ],
+    stops: [
+      { name: 'Dabhoi', note: 'The four fortified gates, if you take that road and have twenty minutes.' },
+      { name: 'Rajpipla', note: 'The old palace town just before Kevadia.' },
+      { name: 'Garudeshwar', note: 'A quiet stop on the Narmada bank near the dam.' },
+    ],
+    faqs: [
+      {
+        q: 'Can the car drive up to the Statue of Unity?',
+        a:
+          'No. Private vehicles stop at a designated parking area and shuttles run to the statue ' +
+          'from there, so the driver stays with the car and waits for you.',
+      },
+      {
+        q: 'Is Vadodara to Kevadia a day trip?',
+        a:
+          'Comfortably, if you leave early. The driving is the easy half; the site itself is spread ' +
+          'out and takes longer than people expect.',
+      },
+      {
+        q: 'Which car should we take?',
+        a:
+          'Any of them — the road is good the whole way. Choose on the number of passengers and ' +
+          'the luggage rather than on the route.',
+      },
+    ],
+  },
+  'statue-of-unity-to-vadodara': {
+    lede:
+      'A short, easy run back, and the only thing worth planning is whether you leave before or ' +
+      'after the evening projection on the statue.',
+    metaHook:
+      'Rajpipla and Dabhoi back into Vadodara. The evening laser show means a dark drive — pleasant, but plan for it.',
+    road: [
+      'The road back through Rajpipla and Dabhoi is the same two-lane drive in reverse and takes ' +
+        'about as long. There is no ghat, no highway merge, and nothing that varies much by time of ' +
+        'day until you reach Vadodara itself.',
+      'If you stay for the laser projection on the statue in the evening, you are driving the local ' +
+        'stretch after dark. It is not difficult, but it is slower, and worth building into the ' +
+        'plan rather than discovering.',
+    ],
+    tips: [
+      {
+        title: 'A train to catch changes the timing',
+        body:
+          'Vadodara station is well connected and the drive is short, but the last part through the ' +
+          'city is the unpredictable bit. Allow an hour more than the measured drive time if you ' +
+          'have a train.',
+      },
+      {
+        title: 'Continue instead of returning',
+        body:
+          'Ahmedabad, Surat and Bharuch are all reachable directly from Kevadia. If you are not ' +
+          'going back to Vadodara, a one way drop to where you actually need to be is charged on ' +
+          'that distance alone.',
+      },
+    ],
+    faqs: [
+      {
+        q: 'Can I be dropped at Vadodara airport or station?',
+        a:
+          'Yes, either. Say which when you book so the driver takes the right way into the city and ' +
+          'allows for the traffic at that end.',
+      },
+      {
+        q: 'Can we go on to Ahmedabad or Surat instead?',
+        a:
+          'Yes. A one way drop from Kevadia to anywhere is charged on the distance you travel, with ' +
+          'no return fare added.',
+      },
+    ],
+  },
+
+  // ────────────────────────── Udaipur ↔ Nathdwara ──────────────────────────
+  'udaipur-to-nathdwara': {
+    lede:
+      'Short enough that most people treat it as a half day, and the temples on the way make the ' +
+      'case for giving it a whole one.',
+    metaHook:
+      'Eklingji on the way, Shrinathji at the end. Darshan runs in timed sessions, so set off by what you want to see.',
+    road: [
+      'The road north out of Udaipur towards Ajmer is four lanes and quick. Eklingji at Kailashpuri ' +
+        'comes up early on it and Nathdwara is not much further — this is one of the easiest drives ' +
+        'in Rajasthan, and the reason a car for the day is the sensible way to do it.',
+      'Nathdwara has grown around the Shrinathji temple, so the approach is narrow and busy and the ' +
+        'car stops short of the temple. The Statue of Belief on the edge of town is visible from a ' +
+        'long way off and is its own stop rather than something you glance at.',
+    ],
+    tips: [
+      {
+        title: 'Darshan is in sessions, not all day',
+        body:
+          'Shrinathji opens for a series of timed viewings rather than continuously, and they shift ' +
+          'through the year. Check the current ones before deciding what time to leave Udaipur — it ' +
+          'is the whole plan for the day.',
+      },
+      {
+        title: 'Make it a circuit',
+        body:
+          'Eklingji, Nathdwara, Haldighati and Rajsamand are all on or near the same road. As one ' +
+          'round trip from Udaipur that is a full, satisfying day; as separate trips it is three ' +
+          'days of the same drive.',
+      },
+    ],
+    stops: [
+      { name: 'Eklingji', note: 'Kailashpuri, on the way out of Udaipur; the old Mewar family temple.' },
+      { name: 'Haldighati', note: 'The battlefield and Chetak memorial, a short detour off the road.' },
+      { name: 'Rajsamand', note: 'The lake and its marble embankment, north of Nathdwara.' },
+    ],
+    faqs: [
+      {
+        q: 'Can I do Udaipur to Nathdwara and back in a day?',
+        a:
+          'Easily, and most bookings on this route are exactly that. The drive is short; the timing ' +
+          'is decided by the darshan sessions rather than by the road.',
+      },
+      {
+        q: 'Can we add Eklingji and Haldighati?',
+        a:
+          'Yes. Both are on the same road, and a round trip is charged on the distance actually ' +
+          'driven, so a circuit costs less than booking the legs separately.',
+      },
+      {
+        q: 'Does the car reach the temple?',
+        a:
+          'Not the gate. The streets around Shrinathji are narrow and restricted, so the driver ' +
+          'parks nearby and waits while you walk the last part.',
+      },
+    ],
+  },
+  'nathdwara-to-udaipur': {
+    lede:
+      'A quick run south on a good road, and the one decision is whether to take in Eklingji on the ' +
+      'way back rather than on the way up.',
+    metaHook:
+      'South on the Ajmer–Udaipur road past Eklingji. Easy driving; allow for Udaipur city traffic at the end.',
+    road: [
+      'The drive is almost entirely four-lane highway with nothing on it to slow you down. ' +
+        'Eklingji sits beside the road about two thirds of the way, which makes it the natural stop ' +
+        'if the morning darshan at Nathdwara used up the time you had planned for it.',
+      'Udaipur itself is the slow part. The old city around the lake is narrow and one way in ' +
+        'places, so the last twenty minutes can take as long as the previous hour.',
+    ],
+    tips: [
+      {
+        title: 'Name your hotel, not just the city',
+        body:
+          'A lakeside hotel in the old city and one out on the Ahmedabad road are different ' +
+          'arrivals entirely. Telling the driver in advance avoids a slow loop through streets a car ' +
+          'should not be in.',
+      },
+      {
+        title: 'Going on to Mount Abu or Ahmedabad',
+        body:
+          'Both are a straight run from here and neither needs you to return to Udaipur first. A ' +
+          'one way drop is charged on that distance alone.',
+      },
+    ],
+    faqs: [
+      {
+        q: 'Is there anything worth stopping at between Nathdwara and Udaipur?',
+        a:
+          'Eklingji at Kailashpuri, which is right beside the road, and Haldighati a little off it. ' +
+          'Both are short stops and both suit this direction if the morning was spent at ' +
+          'Shrinathji.',
+      },
+      {
+        q: 'Can I be dropped at Udaipur airport?',
+        a:
+          'Yes. The airport is on the far side of the city from this road, so it is worth saying so ' +
+          'when you book rather than on the way.',
+      },
+    ],
+  },
+
+  // ─────────────────────────── Delhi ↔ Haridwar ────────────────────────────
+  'delhi-to-haridwar': {
+    lede:
+      'The Delhi–Meerut Expressway has taken the worst of this journey away. What is left is ' +
+      'Muzaffarnagar, Roorkee, and whatever the season is doing to the highway.',
+    metaHook:
+      'Expressway to Meerut, then Muzaffarnagar and Roorkee. Check the kanwar yatra dates before you book.',
+    road: [
+      'Out of Delhi the expressway to Meerut is the fast part, and it is genuinely fast. After ' +
+        'Meerut the road runs through Muzaffarnagar and Roorkee on ordinary highway — four lanes, ' +
+        'busy with trucks, and with towns that the road goes through rather than around.',
+      'Haridwar itself is closed to cars in the centre near Har Ki Pauri, so the drop is short of ' +
+        'the ghats and the rest is on foot or by rickshaw. Rishikesh is a short drive further and ' +
+        'almost every booking continues there.',
+      'One thing is worth knowing about this road before you book: during Shravan the kanwar yatra ' +
+        'brings enormous numbers of pilgrims walking along it, and long stretches are closed or ' +
+        'diverted for days at a time. That is not a delay to plan around; it is a different ' +
+        'journey.',
+    ],
+    tips: [
+      {
+        title: 'Check whether the kanwar yatra is on',
+        body:
+          'In Shravan, roughly late July into August, this highway carries pilgrims on foot and ' +
+          'traffic is diverted. If your dates fall in it, ask before you book rather than after.',
+      },
+      {
+        title: 'The evening aarti decides your departure',
+        body:
+          'The Ganga aarti at Har Ki Pauri is what most people come for, and it is in the evening. ' +
+          'Leaving Delhi in the morning gets you there in time without rushing the drive.',
+      },
+      {
+        title: 'Add Rishikesh to the same booking',
+        body:
+          'Rishikesh is close enough that doing it separately makes little sense. One round trip ' +
+          'covering both, with the car staying with you, is the normal way this is booked.',
+      },
+    ],
+    stops: [
+      { name: 'Meerut', note: 'End of the expressway; the usual first halt.' },
+      { name: 'Muzaffarnagar', note: 'Highway dhabas, and the point where the road slows down.' },
+      { name: 'Roorkee', note: 'The Ganga canal and the engineering town before Haridwar.' },
+    ],
+    faqs: [
+      {
+        q: 'How long does Delhi to Haridwar take by car?',
+        a:
+          'The expressway stretch is quick and the rest is ordinary highway through towns. The ' +
+          'measured driving time is shown above; add an hour if you leave Delhi in the morning ' +
+          'rush, and far more during the kanwar yatra.',
+      },
+      {
+        q: 'Can we go on to Rishikesh?',
+        a:
+          'Yes, and most people do. It is a short drive beyond Haridwar, and a round trip is ' +
+          'charged on the distance actually driven, so it costs much less than a second booking.',
+      },
+      {
+        q: 'Does the car reach Har Ki Pauri?',
+        a:
+          'No. The area around the main ghat is closed to vehicles, so the driver drops you as ' +
+          'close as cars are allowed and waits while you walk in.',
+      },
+    ],
+  },
+  'haridwar-to-delhi': {
+    lede:
+      'Coming back, the road improves as you go: ordinary highway through Roorkee and ' +
+      'Muzaffarnagar, then the expressway from Meerut, then Delhi, which is its own problem.',
+    metaHook:
+      'Roorkee and Muzaffarnagar, then the Meerut expressway. Leave in the morning if you have a flight.',
+    road: [
+      'The slow part comes first this time — out of Haridwar and down through Roorkee and ' +
+        'Muzaffarnagar, with town traffic and trucks. From Meerut the expressway takes over and the ' +
+        'last part of the drive is the quickest.',
+      'Sunday evening is when everyone who went up for the weekend comes down, and the Meerut ' +
+        'approach into Delhi carries all of it. A morning departure is a materially different ' +
+        'journey from an afternoon one.',
+    ],
+    tips: [
+      {
+        title: 'Flights need a buffer, not an estimate',
+        body:
+          'This route can run an hour over on a bad day, and the bad day is usually a Sunday. If ' +
+          'you are driving to the airport, leave Haridwar in the morning.',
+      },
+      {
+        title: 'Rishikesh first, then home',
+        body:
+          'If Rishikesh is still on the list, doing it on the morning you leave works better than ' +
+          'on the way up — you are already pointed that way, and the drive home is all highway.',
+      },
+    ],
+    faqs: [
+      {
+        q: 'When should I leave Haridwar for Delhi?',
+        a:
+          'In the morning. The first half of the road is the slow half, and a Sunday afternoon ' +
+          'departure puts you into the Delhi-bound weekend traffic for the whole of the expressway.',
+      },
+      {
+        q: 'Can I be dropped at Delhi airport?',
+        a:
+          'Yes. Say so when you book — the airport is on the far side of the city from the Meerut ' +
+          'road, and the driver will allow for it.',
       },
     ],
   },

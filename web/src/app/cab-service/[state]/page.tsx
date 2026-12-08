@@ -5,6 +5,7 @@ import { JsonLd } from '@/components/JsonLd';
 import { COMPANY } from '@/lib/company';
 import { abs, cityPath, clampDescription, inr, routePath, statePath } from '@/lib/seo';
 import { getCabs, getCities, statesOf } from '@/lib/seo-data';
+import { DESTINATION_KIND_LABEL, destinationBySlug } from '@/lib/destinations';
 
 /**
  * One page per state — the page that answers "rajasthan cab service".
@@ -32,7 +33,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
 
   const title = `${state.name} Cab Service — Outstation & Local Taxi Booking`;
   const description = clampDescription(
-    `Book a cab anywhere in ${state.name} at a fixed per-kilometre fare. Outstation drops, round trips and hourly rentals across ${state.cities.map((c) => c.name).join(', ')}.`,
+    `Book a cab anywhere in ${state.name} at a fixed per-kilometre fare. Outstation drops, round trips and hourly rentals across ${state.cities.filter((c) => !c.destinationOnly).map((c) => c.name).join(', ')}.`,
   );
   const url = abs(statePath(state.slug));
 
@@ -64,7 +65,22 @@ export default async function StatePage({ params }: { params: Promise<Params> })
    * across its links that none of them gains anything. The biggest cities
    * first, which is where the searching is.
    */
-  const ranked = [...state.cities].sort(
+  /**
+   * Cities and destinations are separated here, and they must be.
+   *
+   * `statesOf` works off one list, so Somnath, Dwarka and the Statue of Unity
+   * arrive in `state.cities` alongside Rajkot. Left alone, this page would
+   * offer "Cab service in Somnath" as though a temple were a city, and its
+   * route grid would mint Somnath — Ambaji links that the sitemap
+   * deliberately refuses to publish.
+   */
+  const stateCities = state.cities.filter((c) => !c.destinationOnly);
+  const statePlaces = state.cities
+    .filter((c) => c.destination)
+    .map((c) => destinationBySlug(c.slug))
+    .filter((d): d is NonNullable<typeof d> => Boolean(d));
+
+  const ranked = [...stateCities].sort(
     (a, b) => Number(!!b.served) - Number(!!a.served) || Number(!!b.major) - Number(!!a.major) || a.name.localeCompare(b.name),
   );
   const internalRoutes: Array<{ from: (typeof ranked)[number]; to: (typeof ranked)[number] }> = [];
@@ -85,8 +101,16 @@ export default async function StatePage({ params }: { params: Promise<Params> })
     },
     {
       q: `Which cities in ${state.name} do you cover?`,
-      a: `${state.cities.map((c) => c.name).join(', ')} — with outstation drops to and from cities in other states as well.`,
+      a: `${stateCities.map((c) => c.name).join(', ')} — with outstation drops to and from cities in other states as well.`,
     },
+    ...(statePlaces.length
+      ? [
+          {
+            q: `Can I hire a cab for sightseeing in ${state.name}?`,
+            a: `Yes. ${statePlaces.map((d) => d.name).join(', ')} are all booked as round trips from whichever city you start in, and the car and driver stay with you for the whole trip rather than dropping you and leaving.`,
+          },
+        ]
+      : []),
     {
       q: 'Can I book a round trip?',
       a: 'Yes. A round trip is priced separately from a one way drop and keeps the same car and driver for the whole trip, including the return.',
@@ -146,23 +170,27 @@ export default async function StatePage({ params }: { params: Promise<Params> })
         </div>
       </section>
 
-      <section className="bg-surface py-12">
-        <div className="mx-auto max-w-5xl px-4">
-          <h2 className="text-2xl font-bold">Cities we serve in {state.name}</h2>
-          <ul className="mt-6 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            {state.cities.map((c) => (
-              <li key={c.slug}>
-                <Link
-                  href={cityPath(c.slug)}
-                  className="block rounded-card bg-bg px-4 py-3 text-sm font-medium ring-1 ring-hairline/70 transition hover:ring-brand-500"
-                >
-                  Cab service in {c.name}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
+      {/* A state could, in principle, reach this page on a destination alone.
+          An empty heading over an empty list would be the result. */}
+      {stateCities.length > 0 && (
+        <section className="bg-surface py-12">
+          <div className="mx-auto max-w-5xl px-4">
+            <h2 className="text-2xl font-bold">Cities we serve in {state.name}</h2>
+            <ul className="mt-6 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {stateCities.map((c) => (
+                <li key={c.slug}>
+                  <Link
+                    href={cityPath(c.slug)}
+                    className="block rounded-card bg-bg px-4 py-3 text-sm font-medium ring-1 ring-hairline/70 transition hover:ring-brand-500"
+                  >
+                    Cab service in {c.name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
 
       {internalRoutes.length > 0 && (
         <section className="py-12">
@@ -184,13 +212,47 @@ export default async function StatePage({ params }: { params: Promise<Params> })
         </section>
       )}
 
-      {cabs.length > 0 && (
+      {statePlaces.length > 0 && (
         <section className="bg-surface py-12">
+          <div className="mx-auto max-w-5xl px-4">
+            <h2 className="text-2xl font-bold">Places to visit in {state.name} by cab</h2>
+            <p className="mt-2 text-sm text-muted">
+              Temples, hill stations and parks worth hiring a car for, rather than another city to
+              be dropped in. Each has its own page with the cities people drive from.
+            </p>
+            <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {statePlaces.map((d) => (
+                <li key={d.slug}>
+                  <Link
+                    href={cityPath(d.slug)}
+                    className="flex h-full flex-col rounded-card bg-bg p-4 ring-1 ring-hairline/70 transition hover:ring-brand-500"
+                  >
+                    <span className="text-xs font-semibold uppercase tracking-wide text-brand-600">
+                      {DESTINATION_KIND_LABEL[d.kind]}
+                    </span>
+                    <span className="mt-1 font-semibold">{d.name}</span>
+                    <span className="mt-1 text-sm text-muted">{d.knownFor}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <Link
+              href="/destinations"
+              className="mt-6 inline-block text-sm font-semibold text-brand-600 hover:underline"
+            >
+              Everywhere else we drive to &rarr;
+            </Link>
+          </div>
+        </section>
+      )}
+
+      {cabs.length > 0 && (
+        <section className="py-12">
           <div className="mx-auto max-w-5xl px-4">
             <h2 className="text-2xl font-bold">Per-kilometre rates</h2>
             <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {cabs.map((cab) => (
-                <li key={cab.name} className="rounded-card bg-bg p-4 ring-1 ring-hairline/70">
+                <li key={cab.name} className="rounded-card bg-surface p-4 ring-1 ring-hairline/70">
                   <p className="font-semibold">{cab.name}</p>
                   <p className="mt-1 text-xs text-muted">{cab.vehicleClass} · {cab.seats} seats</p>
                   <p className="mt-2 text-sm font-semibold text-brand-600">{inr(cab.pricePerKm)}/km</p>

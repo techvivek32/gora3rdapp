@@ -5,8 +5,10 @@ import { JsonLd } from '@/components/JsonLd';
 import { RouteStory } from '@/components/RouteStory';
 import { COMPANY } from '@/lib/company';
 import { routeCopy } from '@/lib/route-copy';
+import { destinationBySlug } from '@/lib/destinations';
 import { abs, clampDescription, cityPath, inr, parseRouteSlug, routePath } from '@/lib/seo';
 import {
+  destinationPriorityPairs,
   getCabs,
   getCities,
   getRouteFacts,
@@ -47,7 +49,16 @@ type Params = { route: string };
 
 export async function generateStaticParams(): Promise<Params[]> {
   const cities = await getCities();
-  return priorityPairs(cities).map(({ from, to }) => ({ route: `${from.slug}-to-${to.slug}` }));
+  const slug = ({ from, to }: { from: SeoCity; to: SeoCity }) => `${from.slug}-to-${to.slug}`;
+  // Curated destination routes are built alongside the city ones rather than
+  // competing with them for the same cap. They are a separate, deliberately
+  // short list, and they carry the most intent on the site: nobody searches
+  // "ahmedabad to somnath taxi" without a trip already decided.
+  const routes = new Set([
+    ...priorityPairs(cities).map(slug),
+    ...destinationPriorityPairs(cities).map(slug),
+  ]);
+  return [...routes].map((route) => ({ route }));
 }
 
 /** Resolves the two cities in the slug, or null when either is not ours. */
@@ -82,9 +93,23 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
    * string to survive the 158-character clamp.
    */
   const copy = routeCopy(from.slug, to.slug);
+
+  /**
+   * Where the drop is a destination, its own line stands in for the generic
+   * middle of the snippet.
+   *
+   * There are thousands of these pages and the templated sentence is word for
+   * word the same on all of them. One curated clause about the place at the
+   * other end - "The first of the twelve Jyotirlingas, on the Arabian Sea" -
+   * is the difference between a result nobody clicks and one somebody does,
+   * and it costs nothing per page because it is written once per destination.
+   */
+  const place = to.destination ? destinationBySlug(to.slug) : undefined;
+  const hook = copy?.metaHook || (place ? `${place.knownFor}. The driver waits while you are there.` : '');
+
   const description = clampDescription(
-    copy?.metaHook
-      ? `${from.name} to ${to.name} cab${km ? `, ${km}${time ? ` in about ${time}` : ''}` : ''}. ${copy.metaHook}`
+    hook
+      ? `${from.name} to ${to.name} cab${km ? `, ${km}${time ? ` in about ${time}` : ''}` : ''}. ${hook}`
       : `Book a ${from.name} to ${to.name} cab at a fixed per-kilometre fare.` +
           (km ? ` About ${km}${time ? `, ${time} by road` : ''}.` : '') +
           ' Choose a hatchback, sedan or SUV. Verified drivers, no hidden charges, free cancellation before pickup.',
@@ -117,6 +142,9 @@ export default async function RoutePage({ params }: { params: Promise<Params> })
   /** Hand-written editorial, for the handful of routes that have it. */
   const copy = routeCopy(from.slug, to.slug);
 
+  /** Editorial about the place at the other end, where there is any. */
+  const place = to.destination ? destinationBySlug(to.slug) : undefined;
+
   const km = facts ? Math.round(facts.distanceKm) : 0;
   const time = facts ? humanDuration(facts.durationSeconds) : '';
   const url = abs(routePath(from.slug, to.slug));
@@ -145,6 +173,20 @@ export default async function RoutePage({ params }: { params: Promise<Params> })
    */
   const storyFaqs = copy?.faqs ?? [];
   const storyCovers = (topic: RegExp) => storyFaqs.some((f) => topic.test(f.q));
+
+  /**
+   * On a trip to a temple or a hill station this is the real question, and it
+   * is not answered anywhere in the generic set: the fare is for a car and a
+   * driver, including the hours the car is parked outside while you are in.
+   */
+  const placeFaqs = place
+    ? [
+        {
+          q: `Will the driver wait at ${to.name}?`,
+          a: `On a round trip, yes. The car and driver stay with you for the whole booking, including the time you spend at ${to.name}. A one way drop ends when you arrive, so choose that only if you are not travelling back.`,
+        },
+      ]
+    : [];
 
   const genericFaqs = [
     {
@@ -176,7 +218,7 @@ export default async function RoutePage({ params }: { params: Promise<Params> })
     },
   ].filter((f) => !(/one way/i.test(f.q) && storyCovers(/one way/i)));
 
-  const faqs = [...storyFaqs, ...genericFaqs];
+  const faqs = [...storyFaqs, ...placeFaqs, ...genericFaqs];
 
   const jsonLd = [
     {
@@ -340,6 +382,30 @@ export default async function RoutePage({ params }: { params: Promise<Params> })
                 trip unless you choose the All Inclusive fare.
               </p>
             )}
+          </div>
+        </section>
+      )}
+
+      {/* Written once per destination and shown on every route into it. The
+          road is the subject of `RouteStory` below; this is the place at the
+          end of it, which is what the traveller came for. */}
+      {place && (
+        <section className="bg-surface py-12">
+          <div className="mx-auto max-w-5xl px-4">
+            <h2 className="text-2xl font-bold">About {place.name}</h2>
+            <p className="mt-4 max-w-3xl leading-relaxed text-muted">{place.blurb}</p>
+            {place.bestTime && (
+              <p className="mt-4 max-w-3xl rounded-card bg-bg p-4 text-sm ring-1 ring-hairline/70">
+                <span className="font-semibold text-ink">Best time to go: </span>
+                <span className="text-muted">{place.bestTime}</span>
+              </p>
+            )}
+            <Link
+              href={cityPath(to.slug)}
+              className="mt-5 inline-block text-sm font-semibold text-brand-600 hover:underline"
+            >
+              Cabs to {place.name} from other cities &rarr;
+            </Link>
           </div>
         </section>
       )}

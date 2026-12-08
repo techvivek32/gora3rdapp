@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { cityPath, routePath, statePath } from '@/lib/seo';
 import { getCities, placeQuery, priorityPairs, statesOf, type SeoCity } from '@/lib/seo-data';
+import { DESTINATION_KIND_LABEL, RESOLVED_DESTINATIONS } from '@/lib/destinations';
 import { bookingLink } from '@/lib/trip-link';
 
 /**
@@ -82,11 +83,53 @@ function hubCities(cities: SeoCity[], limit: number): SeoCity[] {
   return out;
 }
 
+/**
+ * Twelve destinations that do not all sit in one state.
+ *
+ * `RESOLVED_DESTINATIONS` is grouped by state in the source, so the first
+ * twelve are eight Gujarat entries and four Maharashtra ones — which makes a
+ * national site look like a regional one on the page that matters most. One
+ * pass per state, then a second, then the rest.
+ */
+function spreadStates<T extends { state: string }>(items: T[], limit: number): T[] {
+  const out: T[] = [];
+  const taken = new Set<T>();
+  const used = new Map<string, number>();
+
+  for (let cap = 1; cap <= 3 && out.length < limit; cap++) {
+    for (const d of items) {
+      if (out.length >= limit) break;
+      if (taken.has(d) || (used.get(d.state) ?? 0) >= cap) continue;
+      out.push(d);
+      taken.add(d);
+      used.set(d.state, (used.get(d.state) ?? 0) + 1);
+    }
+  }
+  for (const d of items) {
+    if (out.length >= limit) break;
+    if (!taken.has(d)) out.push(d);
+  }
+  return out;
+}
+
 export async function CityLinkHub() {
   const cities = await getCities();
   if (!cities.length) return null;
 
   const pickCities = hubCities(cities, 48);
+
+  /**
+   * The destination block, and the reason it is here rather than only on
+   * `/destinations`: these are the newest pages on the site, and a page whose
+   * only inbound link is from a hub that itself has one inbound link does not
+   * get crawled. Twelve of them on the home page fixes that, and they are the
+   * twelve with the most intent behind them.
+   */
+  const published = new Set(cities.map((c) => c.slug));
+  const places = spreadStates(
+    RESOLVED_DESTINATIONS.filter((d) => published.has(d.slug)),
+    12,
+  );
   // 240 to choose 24 from, independent of the prerender cap, so the block
   // has enough variety to spread across different cities either way.
   const routes = spreadEnds(priorityPairs(cities, 240), 24);
@@ -140,6 +183,47 @@ export async function CityLinkHub() {
                 </li>
               ))}
             </ul>
+          </div>
+        )}
+
+        {places.length > 0 && (
+          <div className="mt-12">
+            <h3 className="font-display text-[19px] font-bold text-ink">
+              Temples, hill stations and places to visit
+            </h3>
+            <p className="mt-2 max-w-2xl text-[15px] text-muted">
+              A cab to a temple or a hill station is a different booking &mdash; the driver stays
+              with you while you are there.
+            </p>
+            <ul className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {places.map((d) => (
+                <li key={d.slug}>
+                  <Link
+                    href={cityPath(d.slug)}
+                    className="flex h-full flex-col rounded-card bg-bg px-4 py-3 ring-1 ring-hairline/70 transition hover:ring-brand-500"
+                  >
+                    <span className="text-[15px] font-medium text-ink">{d.name}</span>
+                    <span className="mt-0.5 text-[13px] text-muted">
+                      {DESTINATION_KIND_LABEL[d.kind]} &middot; {d.state}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            {/* Two links out, not one. The hub is the browse page; the
+                Jyotirlinga circuit is a ten-day hire and the single highest
+                intent query the site has. */}
+            <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-[15px] font-semibold">
+              <Link href="/destinations/jyotirlinga" className="text-brand-600 hover:underline">
+                12 Jyotirlinga tour &rarr;
+              </Link>
+              <Link href="/destinations/chota-char-dham" className="text-brand-600 hover:underline">
+                Char Dham yatra &rarr;
+              </Link>
+              <Link href="/destinations" className="text-brand-600 hover:underline">
+                All the places we drive to &rarr;
+              </Link>
+            </div>
           </div>
         )}
 

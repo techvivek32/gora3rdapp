@@ -15,6 +15,11 @@
 import { API_BASE } from './api';
 import { slugify } from './seo';
 import { INDIA_CITIES } from './india-cities';
+import {
+  RESOLVED_DESTINATIONS,
+  type DestinationKind,
+  type ResolvedDestination,
+} from './destinations';
 
 /** A day. City lists and per-km rates change rarely, and never urgently. */
 const DAY = 60 * 60 * 24;
@@ -27,6 +32,25 @@ export interface SeoCity {
   served?: boolean;
   /** True for the cities a national cab search is dominated by. */
   major?: boolean;
+  /**
+   * Set when curated destination editorial exists for this place — a temple, a
+   * hill station, a park. Drives what the page leads with; see
+   * `src/lib/destinations.ts`.
+   *
+   * It does NOT mean "not a city". Haridwar, Rishikesh and Mount Abu are both:
+   * people live there and people are driven there. Those keep every city page
+   * they had and gain the editorial on top.
+   */
+  destination?: DestinationKind;
+  /**
+   * Set when the place is ONLY a destination — absent from the app's city list
+   * entirely, like Somnath or the Statue of Unity.
+   *
+   * These are the ones kept out of the city cross product: 279 cities make
+   * 77,006 pairs, and multiplying that by journeys between two temple towns is
+   * the shape of a doorway. See `allRoutePairs`.
+   */
+  destinationOnly?: boolean;
 }
 
 export interface SeoCab {
@@ -95,6 +119,36 @@ export async function getCities(): Promise<SeoCity[]> {
     if (!slug || seen.has(slug)) continue;
     seen.add(slug);
     out.push({ name: c.name, state: normaliseState(c.state), slug, major: c.major });
+  }
+
+  // Then the places people travel *to*. A city picker lists where customers
+  // live, so Somnath, Shirdi and the Statue of Unity were missing from a site
+  // that prices cabs for a living — and those are journeys somebody hires a
+  // car for on purpose. They are ordinary publishable places here: the fare
+  // machinery geocodes "Somnath, Gujarat, India" exactly as it geocodes a city.
+  //
+  // A name that is already a city wins, so nothing is published twice.
+  const bySlug = new Map(out.map((c) => [c.slug, c]));
+  for (const d of RESOLVED_DESTINATIONS) {
+    if (!d.slug) continue;
+    const already = bySlug.get(d.slug);
+    if (already) {
+      // Already a city, which is the common case for the famous ones -
+      // Haridwar, Rishikesh, Mount Abu, Ooty. It keeps its city identity, its
+      // served flag and all 277 of its route pages, and simply gains the
+      // editorial. Skipping it here, as this loop first did, left exactly the
+      // places with the strongest travel intent as the ones with no copy.
+      already.destination = d.kind;
+      continue;
+    }
+    seen.add(d.slug);
+    out.push({
+      name: d.name,
+      state: normaliseState(d.state),
+      slug: d.slug,
+      destination: d.kind,
+      destinationOnly: true,
+    });
   }
 
   // A served city is also a major one for linking purposes — it is where the
@@ -374,7 +428,15 @@ export function priorityPairs(
  * builds — a URL that keeps moving between sitemap files looks like churn.
  */
 export function allRoutePairs(cities: SeoCity[]): Array<{ from: SeoCity; to: SeoCity }> {
-  const ordered = [...cities].sort((a, b) => a.slug.localeCompare(b.slug));
+  // Cities only. Putting destinations through the cross product would multiply
+  // the sitemap by journeys nobody makes — Somnath to Khajuraho is 1,400 km
+  // between two pilgrimage towns with no traffic between them — and thousands
+  // of pages like that is the shape of a doorway, which is penalised at the
+  // domain rather than at the page. Destination routes are curated instead:
+  // see `destinationRoutePairs`.
+  const ordered = [...cities]
+    .filter((c) => !c.destinationOnly)
+    .sort((a, b) => a.slug.localeCompare(b.slug));
   const out: Array<{ from: SeoCity; to: SeoCity }> = [];
   for (const from of ordered) {
     for (const to of ordered) {
@@ -382,6 +444,145 @@ export function allRoutePairs(cities: SeoCity[]): Array<{ from: SeoCity; to: Seo
     }
   }
   return out;
+}
+
+/**
+ * The destination routes built at deploy time, best first.
+ *
+ * `priorityPairs` cannot reach these. It is built from served × major, and a
+ * destination is neither: Somnath is not a city the operator switched on and
+ * not in the national city list at all. So every curated destination route —
+ * the highest-intent pages on the site — would have been left to render on
+ * first request, which means the first crawler to find one waits for a live
+ * routing call and may give up before the page exists.
+ *
+ * Ranked by the origin, because that is what varies: a drive from a city the
+ * operator serves is worth building before one from a city it does not.
+ *
+ * The default cap follows `PRERENDER_ROUTE_LIMIT` on purpose. `SEO_PRERENDER_ROUTES=5`
+ * is how a verification build avoids a Maps bill, and it would be no use if
+ * this set quietly built four hundred pages anyway. Override just this half
+ * with `SEO_PRERENDER_DESTINATION_ROUTES`.
+ */
+export function destinationPriorityPairs(
+  cities: SeoCity[],
+  limit: number = Number(process.env.SEO_PRERENDER_DESTINATION_ROUTES) || PRERENDER_ROUTE_LIMIT,
+): Array<{ from: SeoCity; to: SeoCity }> {
+  return destinationRoutePairs(cities)
+    .map((p) => ({ ...p, score: pairScore(p.from, p.to) }))
+    .sort(
+      (x, y) =>
+        y.score - x.score ||
+        x.from.name.localeCompare(y.from.name) ||
+        x.to.name.localeCompare(y.to.name),
+    )
+    .slice(0, limit)
+    .map(({ from, to }) => ({ from, to }));
+}
+
+/**
+ * The destination routes worth advertising, both directions.
+ *
+ * Each destination names its own realistic origins — a pilgrim does drive
+ * Mumbai to Shirdi and does not drive Kolkata to Shirdi — and only those pairs
+ * are listed in the sitemap. Both directions, because the trip home is a
+ * separate search with a separate intent ("shirdi to mumbai taxi" is somebody
+ * who has already arrived).
+ *
+ * Every other pair still *works*: `/cabs/[route]` renders any two known slugs
+ * on demand. They are simply not pushed at a crawler.
+ */
+export function destinationRoutePairs(
+  cities: SeoCity[],
+): Array<{ from: SeoCity; to: SeoCity }> {
+  const bySlug = new Map(cities.map((c) => [c.slug, c]));
+  const out: Array<{ from: SeoCity; to: SeoCity }> = [];
+  const seen = new Set<string>();
+
+  for (const d of [...RESOLVED_DESTINATIONS].sort((a, b) => a.slug.localeCompare(b.slug))) {
+    const to = bySlug.get(d.slug);
+    if (!to) continue;
+    for (const originSlug of d.from) {
+      const from = bySlug.get(originSlug);
+      // A feeder that is not a published place would make a link to a 404.
+      if (!from || from.slug === to.slug) continue;
+      for (const [a, b] of [
+        [from, to],
+        [to, from],
+      ] as const) {
+        const key = `${a.slug}>${b.slug}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        out.push({ from: a, to: b });
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * The destinations a given city has a curated route to.
+ *
+ * Returns the destination records, not bare cities, because the city page
+ * shows what each place *is* — "Jyotirlinga on the Arabian Sea" next to
+ * Somnath is the line that earns the click, and a slug cannot carry it.
+ *
+ * A destination the city does not name as a feeder is left out on purpose. The
+ * route still works if somebody asks for it; it is just not advertised from
+ * here, which is what keeps these lists honest rather than exhaustive.
+ */
+export function destinationsFromCity(
+  cities: SeoCity[],
+  from: SeoCity,
+): ResolvedDestination[] {
+  const published = new Set(cities.map((c) => c.slug));
+  return RESOLVED_DESTINATIONS.filter(
+    (d) => d.slug !== from.slug && d.from.includes(from.slug) && published.has(d.slug),
+  );
+}
+
+/**
+ * For a destination's own page: the places a visitor here is likely to pair it
+ * with, which is the other destinations in the same state, then the rest.
+ *
+ * Pilgrimage travel is rarely one stop — a Somnath trip is a Dwarka trip — so
+ * these links match how the journey is actually booked.
+ */
+export function relatedDestinations(
+  cities: SeoCity[],
+  self: ResolvedDestination,
+  limit = 8,
+): ResolvedDestination[] {
+  const published = new Set(cities.map((c) => c.slug));
+  const rest = RESOLVED_DESTINATIONS.filter(
+    (d) => d.slug !== self.slug && published.has(d.slug),
+  );
+  const sameState = rest.filter((d) => d.state === self.state);
+  // A shared feeder city means a shared catchment: two places the same people
+  // drive to, even when they sit in different states.
+  const sharesOrigin = rest.filter(
+    (d) => d.state !== self.state && d.from.some((f) => self.from.includes(f)),
+  );
+
+  const out: ResolvedDestination[] = [];
+  const seen = new Set<string>();
+  for (const group of [sameState, sharesOrigin]) {
+    for (const d of group) {
+      if (seen.has(d.slug)) continue;
+      seen.add(d.slug);
+      out.push(d);
+      if (out.length >= limit) return out;
+    }
+  }
+  return out;
+}
+
+/** The feeder cities a destination page should link back to, as SeoCity. */
+export function feederCities(cities: SeoCity[], self: ResolvedDestination): SeoCity[] {
+  const bySlug = new Map(cities.map((c) => [c.slug, c]));
+  return self.from
+    .map((slug) => bySlug.get(slug))
+    .filter((c): c is SeoCity => c !== undefined && c.slug !== self.slug);
 }
 
 /**
@@ -402,6 +603,10 @@ export function destinationsByState(
   const map = new Map<string, SeoCity[]>();
   for (const c of cities) {
     if (c.slug === from.slug) continue;
+    // Cities only, to match `allRoutePairs`. A link here to a route that the
+    // sitemap deliberately leaves out would undo that decision one city page
+    // at a time; destinations are linked from their own section instead.
+    if (c.destinationOnly) continue;
     const state = c.state || 'Other';
     const list = map.get(state) ?? [];
     list.push(c);
@@ -429,7 +634,7 @@ export function destinationsByState(
  * follows them, and indexes the ones that earn it. Links, not a sitemap dump.
  */
 export function linkedDestinations(cities: SeoCity[], from: SeoCity, limit = 24): SeoCity[] {
-  const rest = cities.filter((c) => c.slug !== from.slug);
+  const rest = cities.filter((c) => c.slug !== from.slug && !c.destinationOnly);
   const sameState = rest.filter((c) => c.state && c.state === from.state);
   const servedCities = rest.filter((c) => c.served && !sameState.includes(c));
   const majors = rest.filter((c) => c.major && !c.served && !sameState.includes(c));

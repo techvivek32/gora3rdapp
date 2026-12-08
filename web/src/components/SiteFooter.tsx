@@ -63,6 +63,7 @@ export function SiteFooter() {
             <li><Link href="/book/cab" className={link}>Cab Booking</Link></li>
             <li><Link href="/book/hire_driver" className={link}>Hire a Driver</Link></li>
             <li><Link href="/pool" className={link}>Car Pool</Link></li>
+            <li><Link href="/destinations" className={link}>Places to Visit</Link></li>
           </ul>
         </div>
 

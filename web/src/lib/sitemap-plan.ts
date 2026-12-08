@@ -1,5 +1,12 @@
 import { abs, cityPath, routePath, statePath } from './seo';
-import { allRoutePairs, getCities, statesOf, type SeoCity } from './seo-data';
+import { DESTINATION_SETS } from './destinations';
+import {
+  allRoutePairs,
+  destinationRoutePairs,
+  getCities,
+  statesOf,
+  type SeoCity,
+} from './seo-data';
 
 /**
  * How the sitemap is split, in one place so the index and the files agree.
@@ -59,18 +66,24 @@ function advertScore(p: { from: SeoCity; to: SeoCity }): number {
  * The order stays the slug order `allRoutePairs` produced, even when capped,
  * so a URL does not migrate between sitemap files between builds.
  */
+const pairKey = (p: { from: SeoCity; to: SeoCity }) => `${p.from.slug}>${p.to.slug}`;
+
 function sitemapPairs(cities: SeoCity[]): Array<{ from: SeoCity; to: SeoCity }> {
-  const all = allRoutePairs(cities);
+  // Routes `coreEntries` already advertises at 0.9 are dropped here, or the
+  // same URL would appear twice under the one index with two different
+  // priorities. Only pairs between two ordinary cities can collide: a
+  // destination-only place is not in the cross product at all.
+  const promoted = new Set(destinationRoutePairs(cities).map(pairKey));
+  const all = allRoutePairs(cities).filter((p) => !promoted.has(pairKey(p)));
   if (!SITEMAP_ROUTE_LIMIT || SITEMAP_ROUTE_LIMIT >= all.length) return all;
 
-  const key = (p: { from: SeoCity; to: SeoCity }) => `${p.from.slug}>${p.to.slug}`;
   const keep = new Set(
     [...all]
       .sort((a, b) => advertScore(b) - advertScore(a))
       .slice(0, SITEMAP_ROUTE_LIMIT)
-      .map(key),
+      .map(pairKey),
   );
-  return all.filter((p) => keep.has(key(p)));
+  return all.filter((p) => keep.has(pairKey(p)));
 }
 
 /** The sitemap files that exist, in the order the index lists them. */
@@ -87,12 +100,30 @@ export async function sitemapFiles(): Promise<string[]> {
  */
 export async function coreEntries(): Promise<SitemapEntry[]> {
   const cities = await getCities();
+
+  // Destinations are listed ahead of the long tail of cities and at a higher
+  // priority. "ahmedabad to somnath taxi" is a query with a trip already
+  // decided behind it, which is worth more than a city page nobody searches
+  // by name — and these are the pages carrying hand-written copy.
+  const places = cities.filter((c: SeoCity) => c.destination);
+  const plainCities = cities.filter((c: SeoCity) => !c.destination);
+
   return [
     { loc: abs('/'), priority: 1 },
+    { loc: abs('/destinations'), priority: 0.9 },
+    // The circuit pages carry the most intent of anything on the site — a
+    // Char Dham search is a ten-day hire — and there are twelve of them, so
+    // they cost nothing to advertise at the top.
+    ...DESTINATION_SETS.map((s) => ({ loc: abs(`/destinations/${s.id}`), priority: 0.9 })),
     { loc: abs('/cabs'), priority: 0.7 },
     { loc: abs('/pool'), priority: 0.6 },
     { loc: abs('/support'), priority: 0.3 },
-    ...cities.map((c: SeoCity) => ({ loc: abs(cityPath(c.slug)), priority: 0.7 })),
+    ...places.map((c: SeoCity) => ({ loc: abs(cityPath(c.slug)), priority: 0.9 })),
+    ...destinationRoutePairs(cities).map(({ from, to }) => ({
+      loc: abs(routePath(from.slug, to.slug)),
+      priority: 0.9,
+    })),
+    ...plainCities.map((c: SeoCity) => ({ loc: abs(cityPath(c.slug)), priority: 0.7 })),
     ...statesOf(cities).map((s) => ({ loc: abs(statePath(s.slug)), priority: 0.6 })),
   ];
 }
