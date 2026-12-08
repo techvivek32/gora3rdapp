@@ -1,7 +1,7 @@
 import type { Destination } from './types';
 import { BIHAR, ODISHA, WB } from './feeders';
 
-/** Bihar, Jharkhand, West Bengal, Odisha and the north-east. */
+/** Odisha, Jharkhand, Bihar and West Bengal. */
 export const EAST: Destination[] = [
   // ── Odisha ────────────────────────────────────────────────────────────────
   {
@@ -27,6 +27,67 @@ export const EAST: Destination[] = [
     from: [...ODISHA, 'kolkata', 'visakhapatnam'],
   },
 
+  {
+    name: 'Chilika Lake',
+    state: 'Odisha',
+    slug: 'chilika',
+    kind: 'nature',
+    knownFor: 'Asia’s largest brackish lagoon, and the Irrawaddy dolphins',
+    blurb:
+      'Chilika is a lagoon the size of a small district, and which jetty you drive to decides what you see: Satapada for the Irrawaddy dolphins, Barkul or Rambha for the islands, and Mangalajodi at the north end for the winter birds. They are hours apart by road, so pick one. Kalijai temple on its island is the pilgrimage side of the lake and busiest at Makar Sankranti.',
+    bestTime: 'November to February for birds; dolphins all year.',
+    from: [...ODISHA, 'bhubaneswar', 'visakhapatnam'],
+  },
+  {
+    name: 'Simlipal',
+    state: 'Odisha',
+    kind: 'wildlife',
+    knownFor: 'A tiger reserve with the Barehipani and Joranda falls',
+    blurb:
+      'Simlipal is a tiger reserve big enough to drive through, with the Barehipani fall dropping nearly four hundred metres inside it, and the forest department issues vehicle permits at Pithabata and Jashipur for a route rather than a safari slot. Private cars are allowed on that route with a permit, which is unusual among Indian parks. It is closed through the monsoon and the inner roads are rough in any season.',
+    bestTime: 'November to June. Closed mid-June to mid-October.',
+    from: ['baripada', 'balasore', 'cuttack', 'bhubaneswar', 'kolkata', 'rourkela', 'jamshedpur'],
+  },
+  {
+    name: 'Chandipur',
+    state: 'Odisha',
+    kind: 'beach',
+    knownFor: 'A beach where the sea withdraws kilometres at low tide',
+    blurb:
+      'Chandipur is the beach where the water goes out so far at low tide that you walk on the seabed, and comes back the same way — which means the whole visit is planned around the tide table rather than the time of day. Locals sell red crabs and the dunes behind the beach are worth the walk. It is near Balasore on the north Odisha coast and is a straightforward drive from Kolkata.',
+    bestTime: 'October to March. Check the tide times before you set out.',
+    from: ['balasore', 'baripada', 'cuttack', 'bhubaneswar', 'kolkata', 'kharagpur', 'rourkela'],
+  },
+  {
+    name: 'Gopalpur',
+    state: 'Odisha',
+    kind: 'beach',
+    knownFor: 'An old colonial port beach south of Berhampur',
+    blurb:
+      'Gopalpur-on-Sea was a working port for Burma trade and the broken jetty and the lighthouse are still there, which gives the beach a character the newer resorts on this coast do not have. The sea here has a strong undertow and is better for walking than swimming. It is close to Berhampur and usually combined with Chilika or Taptapani on the same trip.',
+    bestTime: 'October to March.',
+    from: ['berhampur', 'bhubaneswar', 'cuttack', 'puri', 'visakhapatnam', 'sambalpur', 'rourkela'],
+  },
+  {
+    name: 'Daringbadi',
+    state: 'Odisha',
+    kind: 'hill',
+    knownFor: 'The Kashmir of Odisha, in the Kandhamal hills',
+    blurb:
+      'Daringbadi is the one place in Odisha that gets cold enough for frost, a pine-and-coffee plateau in Kandhamal with Doluri river and Putudi falls below it. It is a long climb up from Berhampur or Bhubaneswar on narrow district roads and there is very little in the town itself, so book a stay first. Tribal weekly markets along the way are the better part of the drive.',
+    bestTime: 'November to February for the cold; monsoon for the green.',
+    from: ['berhampur', 'bhubaneswar', 'cuttack', 'sambalpur', 'puri', 'rourkela'],
+  },
+  {
+    name: 'Bhitarkanika',
+    state: 'Odisha',
+    kind: 'wildlife',
+    knownFor: 'Mangrove creeks with the largest saltwater crocodiles in India',
+    blurb:
+      'Bhitarkanika is reached by boat from Khola or Gupti after the road ends, and it holds the biggest saltwater crocodiles in the country — some over six metres — along with a heronry at Bagagahana in the breeding season. Gahirmatha beach nearby is where olive ridley turtles come ashore in lakhs, and that stretch is closed to visitors while they do. Permits come through the forest department at the entry point.',
+    bestTime: 'November to February. Closed in the monsoon.',
+    from: ['cuttack', 'bhubaneswar', 'balasore', 'puri', 'baripada', 'kolkata', 'berhampur'],
+  },
   // ── Jharkhand ─────────────────────────────────────────────────────────────
   {
     name: 'Deoghar',
@@ -53,6 +114,59 @@ export const EAST: Destination[] = [
     from: ['giridih', 'dhanbad', 'bokaro', 'ranchi', 'patna', 'kolkata', 'asansol', 'jamshedpur'],
   },
 
+  {
+    name: 'Netarhat',
+    state: 'Jharkhand',
+    kind: 'hill',
+    knownFor: 'The queen of the Chotanagpur plateau, and Magnolia Point',
+    blurb:
+      'Netarhat is a plateau hill station well out from Ranchi, and what people come for is Magnolia Point for the sunset and the Lower Ghaghri falls below it. There is very little town — a school, a few guest houses and a lot of sal forest — so plan to eat where you sleep. The road in is single-lane through forest for the last stretch and is best driven in daylight.',
+    bestTime: 'October to March.',
+    from: ['ranchi', 'hazaribagh', 'bokaro', 'dhanbad', 'jamshedpur', 'patna', 'gaya'],
+  },
+  {
+    name: 'Betla',
+    state: 'Jharkhand',
+    kind: 'wildlife',
+    knownFor: 'Palamu tiger reserve, with two forts inside the forest',
+    blurb:
+      'Betla is the visitor end of Palamu, the reserve where the first scientific tiger census in the world was carried out in 1932, and the two Palamu forts sitting inside the forest are the reason it is worth a day even when the animals do not show. Elephant and gaur are the likelier sightings. It is an easy run from Ranchi and often paired with Netarhat on the same loop.',
+    bestTime: 'November to March.',
+    from: ['ranchi', 'hazaribagh', 'dhanbad', 'bokaro', 'gaya', 'patna', 'jamshedpur'],
+  },
+  {
+    name: 'Rajrappa',
+    state: 'Jharkhand',
+    kind: 'temple',
+    tradition: 'hindu',
+    knownFor: 'Chhinnamasta Devi at the Damodar–Bhera confluence',
+    blurb:
+      'Rajrappa is a Chhinnamasta temple at the point where the Bhera falls into the Damodar, and it is one of the few major shrines to that form of the goddess anywhere — a Tantric site, with animal sacrifice still performed, which visitors should know before they arrive. The waterfall at the sangam is the other half of the visit. It is a short run from Ramgarh and an easy half day from Ranchi or Bokaro.',
+    bestTime: 'October to March. Busiest on Tuesdays and at Navratri.',
+    from: ['ranchi', 'bokaro', 'hazaribagh', 'dhanbad', 'giridih', 'jamshedpur', 'deoghar'],
+  },
+  {
+    name: 'Patratu Valley',
+    state: 'Jharkhand',
+    slug: 'patratu',
+    kind: 'nature',
+    knownFor: 'A hairpin ghat road above the Patratu dam',
+    blurb:
+      'Patratu is a drive rather than a destination — a set of hairpins down from the Ranchi plateau with the dam reservoir opening up below, and the viewpoints along the ghat are the whole point. There is boating on the lake at the bottom and very little else, which suits a half day. The road is good and the traffic is almost all weekend traffic from Ranchi.',
+    bestTime: 'July to February. Best in and just after the monsoon.',
+    from: ['ranchi', 'bokaro', 'hazaribagh', 'dhanbad', 'jamshedpur', 'giridih'],
+  },
+  {
+    name: 'Hundru Falls',
+    state: 'Jharkhand',
+    slug: 'hundru',
+    kind: 'nature',
+    knownFor: 'The Subarnarekha dropping ninety-eight metres',
+    blurb:
+      'Hundru is the Subarnarekha coming off the Ranchi plateau in one long drop, and the way to see it properly is the staircase of some seven hundred steps down to the pool at the base — which is a harder walk back up than it looks. The flow is enormous in the monsoon and modest by March. Jonha and Dassam falls are on different roads out of Ranchi and make a separate day each.',
+    bestTime: 'August to December.',
+    from: ['ranchi', 'bokaro', 'dhanbad', 'hazaribagh', 'jamshedpur', 'giridih', 'purnia'],
+  },
   // ── Bihar: the Buddhist circuit and Patna Sahib ───────────────────────────
   {
     name: 'Bodh Gaya',
@@ -130,32 +244,107 @@ export const EAST: Destination[] = [
     bestTime: 'October to March.',
     from: [...WB, 'malda', 'patna'],
   },
-
-  // ── The north-east ────────────────────────────────────────────────────────
   {
-    name: 'Kamakhya Temple',
-    state: 'Assam',
-    slug: 'kamakhya-temple',
-    kind: 'temple',
+    name: 'Mayapur',
+    state: 'West Bengal',
+    kind: 'pilgrimage',
     tradition: 'hindu',
-    sets: ['shakti-peetha'],
-    knownFor: 'The principal Shakti Peetha, on Nilachal hill in Guwahati',
+    knownFor: 'Chaitanya’s birthplace and the ISKCON world headquarters',
     blurb:
-      'Kamakhya is the most important of the Shakti Peethas and sits on Nilachal hill above Guwahati, so the drive up is short but the queue is not — the paid-entry passes save hours and are worth it. The sanctum is a cave below floor level reached by steps and there is no idol, only a spring over a rock cleft. Ambubachi in June closes the temple for three days and then opens it to an enormous crowd.',
-    bestTime: 'October to April. Ambubachi in June is its own event.',
-    from: ['guwahati', 'tezpur', 'nagaon', 'jorhat', 'silchar', 'siliguri'],
+      'Mayapur is where Chaitanya Mahaprabhu was born and it is the headquarters of ISKCON worldwide, so the campus is large, organised and used to visitors — guest houses, a prasadam hall and the Temple of the Vedic Planetarium going up beside it. Navadwip across the river is the older half of the same pilgrimage and worth the ferry. It is a straightforward drive from Kolkata and the usual trip is one night over a weekend.',
+    bestTime: 'October to March. Gaura Purnima in March is the big festival.',
+    from: [...WB, 'malda', 'kharagpur'],
   },
   {
-    name: 'Tripura Sundari Temple',
-    state: 'Tripura',
-    slug: 'tripura-sundari-temple',
-    kind: 'temple',
-    tradition: 'hindu',
-    sets: ['shakti-peetha'],
-    knownFor: 'The Matabari Shakti Peetha at Udaipur, Tripura',
+    name: 'Sundarbans',
+    state: 'West Bengal',
+    kind: 'wildlife',
+    knownFor: 'Mangrove tiger country in the Ganga delta',
     blurb:
-      'Tripura Sundari — Matabari — stands on a low hill at Udaipur in south Tripura, built in the shape of a tortoise back, with a large tank beside it whose fish and turtles are fed by visitors. It is an easy drive south from Agartala on good road and is usually done as a half day from there. Diwali brings a mela that draws visitors from across the north-east.',
+      'The Sundarbans cannot be seen from a car at all: you drive to Godkhali or Namkhana, leave the vehicle and the rest is a boat, usually two nights on one with watchtower stops at Sajnekhali and Sudhanyakhali. Tiger sightings are rare and nobody honest promises them; the point is the creeks, the crocodiles and the birds. Permits are arranged through the boat operator and foreign nationals need extra clearance.',
+    bestTime: 'November to February.',
+    from: ['kolkata', 'howrah', 'haldia', 'bardhaman', 'durgapur', 'asansol', 'kharagpur'],
+  },
+  {
+    name: 'Digha',
+    state: 'West Bengal',
+    kind: 'beach',
+    knownFor: 'The closest sea beach to Kolkata',
+    blurb:
+      'Digha is the beach Kolkata drives to for a weekend — a straight run down good highway, a long shallow shore at Old Digha and the newer, cleaner stretch at New Digha with the marine aquarium. Shankarpur and Mandarmani are quieter and on the same road, and Mandarmani is the one you can drive on the sand at. The sea here is muddy rather than blue; people come for the air, not the water.',
+    bestTime: 'October to February. Avoid the monsoon high tides.',
+    from: ['kolkata', 'howrah', 'kharagpur', 'haldia', 'bardhaman', 'durgapur', 'asansol'],
+  },
+  {
+    name: 'Darjeeling',
+    state: 'West Bengal',
+    slug: 'darjeeling',
+    kind: 'hill',
+    knownFor: 'Tea gardens, the toy train and Kanchenjunga from Tiger Hill',
+    blurb:
+      'Darjeeling is up from Siliguri on a road that shares its alignment with the toy train, and the two things everyone plans around are the pre-dawn run to Tiger Hill for Kanchenjunga and a leg of the Darjeeling Himalayan Railway. The Himalayan Mountaineering Institute, the zoo and Happy Valley tea estate fill the rest of a day. Vehicles are restricted on some of the central roads, so hotels are often a short walk from where the car can stop.',
+    bestTime: 'March to May and October to December.',
+    from: ['siliguri', 'kolkata', 'malda', 'kharagpur', 'durgapur', 'asansol', 'howrah'],
+  },
+  {
+    name: 'Kalimpong',
+    state: 'West Bengal',
+    kind: 'hill',
+    knownFor: 'Flower nurseries, Durpin monastery and the Teesta valley road',
+    blurb:
+      'Kalimpong is the warmer, lower hill town on the other side of the Teesta from Darjeeling, known for its orchid and cactus nurseries, the Zang Dhok Palri monastery at Durpin and Deolo hill above the town. The drive up the Teesta valley from Siliguri is the prettier of the two hill roads. People usually combine it with Darjeeling or use it as the stop on the way to Gangtok.',
+    bestTime: 'March to May and October to December.',
+    from: ['siliguri', 'darjeeling', 'kolkata', 'malda', 'durgapur', 'asansol', 'howrah'],
+  },
+  {
+    name: 'Bishnupur',
+    state: 'West Bengal',
+    kind: 'heritage',
+    tradition: 'hindu',
+    knownFor: 'Malla terracotta temples, and Baluchari weaving',
+    blurb:
+      'Bishnupur is a cluster of terracotta temples the Malla kings built when stone was not available, so the whole surface of the Rasmancha and the Jor Bangla is moulded brick panels of the epics. The temples are spread across the town with a single combined ticket. It is also where Baluchari saris are woven and where the Bishnupur gharana of music comes from, and both can be seen in a day.',
+    bestTime: 'October to March. The Bishnupur Mela is in December.',
+    from: [...WB, 'kharagpur', 'malda'],
+  },
+  {
+    name: 'Shantiniketan',
+    state: 'West Bengal',
+    kind: 'heritage',
+    knownFor: 'Tagore’s university town, now a UNESCO site',
+    blurb:
+      'Shantiniketan is the school and university Rabindranath Tagore built at Bolpur, where classes were held under the trees, and it carries a UNESCO listing as of 2023. Uttarayan, the house complex, and the Kala Bhavana murals are the set pieces, and the Saturday haat at Sonajhuri is the other reason people come. Term-time access to parts of the campus is restricted, so go on a weekend or during a festival.',
+    bestTime: 'October to March. Poush Mela in December and Basanta Utsav at Holi.',
+    from: [...WB, 'malda', 'kharagpur'],
+  },
+  {
+    name: 'Murshidabad',
+    state: 'West Bengal',
+    kind: 'heritage',
+    knownFor: 'Hazarduari palace, and the last capital of Bengal',
+    blurb:
+      'Murshidabad was the capital of Bengal before Plassey and the Hazarduari palace, the Katra mosque and the Nizamat Imambara are strung along the Bhagirathi within a short drive of each other. Across the river at Khushbagh is Siraj ud-Daulah’s grave, reached by ferry. It is a long day from Kolkata and a comfortable one from Malda, and the local silk at Jiaganj is worth the stop.',
     bestTime: 'October to March.',
-    from: ['agartala', 'silchar'],
+    from: ['malda', 'kolkata', 'howrah', 'bardhaman', 'durgapur', 'asansol', 'siliguri'],
+  },
+  {
+    name: 'Jaldapara',
+    state: 'West Bengal',
+    kind: 'wildlife',
+    knownFor: 'One-horned rhino in the Dooars grassland',
+    blurb:
+      'Jaldapara is the Bengal rhino park, tall elephant grass along the Torsa with a sizeable one-horned population, and the elephant-back ride at dawn out of Hollong is still the way most sightings happen — slots are few and allotted to the forest lodge first. Jeep safaris run from Madarihat. It is in the Dooars on the road between Siliguri and Cooch Behar, and Gorumara is a short drive on.',
+    bestTime: 'October to May. Closed mid-June to mid-September.',
+    from: ['siliguri', 'darjeeling', 'kolkata', 'malda', 'asansol', 'durgapur', 'guwahati'],
+  },
+  {
+    name: 'Mandarmani',
+    state: 'West Bengal',
+    kind: 'beach',
+    knownFor: 'A long drivable beach on the Purba Medinipur coast',
+    blurb:
+      'Mandarmani is the beach Kolkata goes to when Digha is too crowded, and the distinguishing feature is that you can drive on the hard sand for kilometres at low tide — which is also how cars get stuck when the tide turns. Red crabs cover the sand in the quiet hours. Tajpur and Shankarpur are the next two coves along the same road and are quieter still.',
+    bestTime: 'October to March. Watch the tide if you drive on the sand.',
+    from: ['kolkata', 'howrah', 'kharagpur', 'haldia', 'bardhaman', 'durgapur', 'asansol'],
   },
 ];

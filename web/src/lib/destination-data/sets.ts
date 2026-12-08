@@ -209,7 +209,7 @@ export const DESTINATION_SETS: DestinationSet[] = [
   {
     id: 'buddhist-circuit',
     name: 'Buddhist Circuit',
-    heading: 'Buddhist Circuit by Car — Bodh Gaya, Sarnath & Beyond',
+    heading: 'Buddhist Circuit by Car — Bodh Gaya & Sarnath',
     knownFor: "The sites of the Buddha's life, across Bihar and Uttar Pradesh",
     about: [
       'The circuit follows the Buddha’s life: Bodh Gaya where he attained enlightenment, Sarnath where he gave the first sermon, Rajgir and Nalanda where he taught and where the monastic university later stood, Vaishali where he preached his last sermon, and Kushinagar where he died. Sanchi, in Madhya Pradesh, holds the stupas built under Ashoka and is usually a separate trip.',
@@ -246,7 +246,7 @@ export const DESTINATION_SETS: DestinationSet[] = [
   {
     id: 'braj',
     name: 'Braj Parikrama',
-    heading: 'Braj Yatra by Car — Mathura, Vrindavan, Govardhan & Barsana',
+    heading: 'Braj Yatra by Car — Mathura & Vrindavan',
     knownFor: 'The Krishna country around Mathura, and its temples',
     about: [
       'Braj is the country around Mathura associated with Krishna’s life, and it is small — Mathura, Vrindavan, Govardhan, Barsana, Gokul and Nandgaon are all within an easy drive of each other, which is why this is one of the few pilgrimages that is comfortably a long weekend rather than a fortnight.',
@@ -256,6 +256,44 @@ export const DESTINATION_SETS: DestinationSet[] = [
     howItIsDone:
       'Two or three days from Delhi or Agra covers all of it without rushing. One long day from Delhi gets you Mathura and Vrindavan only. The same car throughout, waiting at each temple while you walk in.',
     members: ['mathura', 'vrindavan', 'govardhan', 'barsana'],
+  },
+  {
+    id: 'navagraha',
+    name: 'Navagraha Temples',
+    heading: 'Navagraha Temple Tour by Car — Nine Planets',
+    knownFor: 'Nine shrines for the nine planets, scattered around Kumbakonam',
+    about: [
+      'Nine temples in the Kaveri delta, one for each of the nine planets of Vedic astrology, and this is the circuit people most often hire a car specifically to do — because the reason for going is usually a particular planet in a particular position, and a priest has named it.',
+      'They are spread across villages within about sixty kilometres of Kumbakonam, which sounds close and is not: the roads between them are narrow, the villages are not signposted for visitors, and there is no sensible way to do more than two or three in a day without a vehicle waiting. Most are small temples with a short darshan, so the day is mostly driving.',
+      'Each planet has its day of the week and that is when its temple is busiest — Saturday at Thirunallar most of all, where the queue can run for hours. Thirunallar is also the only one of the nine outside Tamil Nadu: it is a Puducherry enclave, which changes nothing about the drive and surprises people who notice.',
+    ],
+    howItIsDone:
+      'Two days from Kumbakonam or Thanjavur does all nine at a reasonable pace; one very long day is possible and means starting before dawn. Many bookings do four or five — the planets they were told to — and skip the rest. Kumbakonam itself is the sensible base, and the great Chola temples at Darasuram and Gangaikonda Cholapuram are on the same roads.',
+    members: [
+      'suryanar-kovil',
+      'thingalur',
+      'vaitheeswaran-koil',
+      'thiruvenkadu',
+      'alangudi',
+      'kanjanur',
+      'thirunallar',
+      'thirunageswaram',
+      'keezhaperumpallam',
+    ],
+  },
+  {
+    id: 'pancha-kedar',
+    name: 'Pancha Kedar',
+    heading: 'Pancha Kedar Yatra by Car — the Five Kedars',
+    knownFor: 'Five Shiva shrines in Garhwal, where different parts of the bull were found',
+    about: [
+      'Five shrines in the Garhwal Himalaya where, in the story, the Pandavas found the parts of the bull Shiva had turned himself into — the hump at Kedarnath, the arms at Tungnath, the face at Rudranath, the navel at Madhyamaheshwar and the hair at Kalpeshwar.',
+      'This is a harder trip than the Chota Char Dham and far less travelled. Only Kalpeshwar is close to a road; the other four are treks of between a few hours and two days each, and Rudranath is the longest of them. The car is doing Garhwal mountain road between road heads — Gaurikund, Chopta, Sagar, Ransi, Helang — and waiting, sometimes for days.',
+      'Four of the five shut for the winter and shift their worship down to Ukhimath; Kalpeshwar stays open all year. Nobody should plan this as a first Himalayan trip, and nobody should plan it in the monsoon.',
+    ],
+    howItIsDone:
+      'Twelve to sixteen days from Haridwar or Rishikesh for all five with the treks walked at a sane pace. A common shorter version is Kedarnath, Tungnath and Kalpeshwar in about a week, leaving the two hardest for another year. The same car throughout, which is the only way the road-head logistics work.',
+    members: ['kedarnath', 'tungnath', 'rudranath', 'madhyamaheshwar', 'kalpeshwar'],
   },
 ];
 

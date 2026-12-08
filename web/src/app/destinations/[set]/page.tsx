@@ -2,8 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { JsonLd } from '@/components/JsonLd';
-import { COMPANY } from '@/lib/company';
-import { abs, cityPath, clampDescription, routePath } from '@/lib/seo';
+import { abs, cityPath, clampDescription, routePath, socialMeta } from '@/lib/seo';
 import { getCities } from '@/lib/seo-data';
 import {
   DESTINATION_KIND_LABEL,
@@ -50,8 +49,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
     title,
     description,
     alternates: { canonical: url },
-    openGraph: { type: 'website', url, title, description, siteName: COMPANY.brand, locale: 'en_IN' },
-    twitter: { card: 'summary_large_image', title, description },
+    ...socialMeta({ url, title, description }),
   };
 }
 
@@ -72,12 +70,34 @@ export default async function SetPage({ params }: { params: Promise<Params> }) {
    * place the circuit starts, and that is worth saying rather than guessing.
    */
   const originCount = new Map<string, number>();
+  /**
+   * The tie-break, and it matters more than it looks.
+   *
+   * Count alone leaves large ties — all five plains cities feed all four
+   * Chota Char Dham shrines, all six Punjab cities feed the Takhts — and
+   * breaking those alphabetically handed the Five Takhts to Bathinda over
+   * Amritsar and the Char Dham to Chandigarh over Delhi. Wrong, and wrong in a
+   * way that then appears in the FAQ as a claim about what people usually do.
+   *
+   * Each `from` list is written best-origin-first, so the position in that
+   * list is the author's own ranking. Summing positions compares averages
+   * within a tie group, because a tie group has equal counts by definition.
+   */
+  const originRank = new Map<string, number>();
   for (const m of set.members) {
-    for (const f of m.from) originCount.set(f, (originCount.get(f) ?? 0) + 1);
+    m.from.forEach((f, i) => {
+      originCount.set(f, (originCount.get(f) ?? 0) + 1);
+      originRank.set(f, (originRank.get(f) ?? 0) + i);
+    });
   }
   const bySlug = new Map(cities.map((c) => [c.slug, c]));
   const origins = [...originCount.entries()]
-    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .sort(
+      (a, b) =>
+        b[1] - a[1] ||
+        (originRank.get(a[0]) ?? 0) - (originRank.get(b[0]) ?? 0) ||
+        a[0].localeCompare(b[0]),
+    )
     .map(([slug, count]) => ({ city: bySlug.get(slug), count }))
     .filter((o): o is { city: NonNullable<typeof o.city>; count: number } => Boolean(o.city))
     .slice(0, 12);
@@ -86,6 +106,54 @@ export default async function SetPage({ params }: { params: Promise<Params> }) {
   const base = origins[0]?.city;
 
   const url = abs(`/destinations/${set.id}`);
+
+  /**
+   * Three questions a circuit page can answer that no individual temple page
+   * can, and that a travel blog answers without being able to quote a fare.
+   *
+   * “How many days is the Char Dham by car” is the question behind most of
+   * these searches, and the answer is already written — `howItIsDone` exists
+   * for exactly this. Built from the data rather than hand-written per set, so
+   * a new circuit cannot ship without them.
+   */
+  const states = [...byState.keys()];
+  // Every question says "trip" after the set name. Half of these names are
+  // plural — "Navagraha Temples", "the 12 Jyotirlingas", "Jain Tirths" — and
+  // "how many days does the Navagraha Temples take" is not a sentence.
+  const faqs = [
+    { q: `How many days does a ${set.name} trip take by car?`, a: set.howItIsDone },
+    {
+      q: `Does the same car and driver stay for the whole ${set.name} trip?`,
+      a:
+        'Yes. A circuit like this is booked as one multi-day hire, so the same driver stays with you ' +
+        'throughout and the fare is charged on the distance actually driven plus a daily allowance ' +
+        `— not as ${set.members.length} separate trips, which would cost a great deal more.`,
+    },
+    /**
+     * Only asked where the answer means something.
+     *
+     * The ranking is "how many members name this city", and for the all-India
+     * Char Dham the winner names exactly one of the four — because Badrinath,
+     * Dwarka, Puri and Rameswaram share no catchment at all. Calling that city
+     * the usual starting point would be an invention. One member is the
+     * degenerate case; two or more is a real pattern.
+     */
+    ...(base && origins[0].count >= 2
+      ? [
+          {
+            q: `Which city do people usually start a ${set.name} trip from?`,
+            a:
+              `${base.name} is the most common starting point — it feeds ` +
+              (origins[0].count >= set.members.length
+                ? `every one of the ${set.members.length} places on this circuit. `
+                : `${origins[0].count} of the ${set.members.length} places on this circuit. `) +
+              (states.length > 1
+                ? `The circuit crosses ${states.length} states, so where you start changes the order more than the total distance.`
+                : `All of it is in ${states[0]}, so any of the cities listed below works as a base.`),
+          },
+        ]
+      : []),
+  ];
 
   const jsonLd = [
     {
@@ -112,6 +180,15 @@ export default async function SetPage({ params }: { params: Promise<Params> }) {
         position: i + 1,
         name: m.name,
         url: abs(cityPath(m.slug)),
+      })),
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: faqs.map((f) => ({
+        '@type': 'Question',
+        name: f.q,
+        acceptedAnswer: { '@type': 'Answer', text: f.a },
       })),
     },
   ];
@@ -263,6 +340,23 @@ export default async function SetPage({ params }: { params: Promise<Params> }) {
           </div>
         </section>
       )}
+
+      <section className="border-t border-hairline py-12">
+        <div className="mx-auto max-w-5xl px-4">
+          <h2 className="text-2xl font-bold">{set.name} by car &mdash; common questions</h2>
+          <div className="mt-6 divide-y divide-hairline">
+            {faqs.map((f) => (
+              <details key={f.q} className="group py-4">
+                <summary className="cursor-pointer list-none font-semibold">
+                  {f.q}
+                  <span className="float-right text-muted transition group-open:rotate-45">+</span>
+                </summary>
+                <p className="mt-2 text-sm text-muted">{f.a}</p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </section>
     </>
   );
 }

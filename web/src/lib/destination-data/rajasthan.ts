@@ -167,4 +167,86 @@ export const RAJASTHAN: Destination[] = [
     bestTime: 'October to April. Closed July to September.',
     from: ['jaipur', 'kota', 'delhi', 'agra', 'ajmer', 'udaipur', 'bharatpur'],
   },
+  {
+    name: 'Jaisalmer',
+    state: 'Rajasthan',
+    kind: 'heritage',
+    knownFor: 'A living fort in yellow sandstone, and the Sam dunes',
+    blurb:
+      'Jaisalmer is the only fort in India that people still live inside, which is why it looks nothing like Amber or Mehrangarh — lanes, shops and houses packed into the walls, with the Jain temples and Patwon ki Haveli below. The dunes at Sam and the quieter Khuri are forty kilometres out and that evening drive is half the trip. It is a long haul from anywhere, with nothing much on the road in between, so leave early.',
+    bestTime: 'October to March. The desert festival is in February.',
+    from: ['jodhpur', 'bikaner', 'jaipur', 'udaipur', 'ajmer', 'pali', 'ahmedabad'],
+  },
+  {
+    name: 'Bundi',
+    state: 'Rajasthan',
+    kind: 'heritage',
+    knownFor: 'Taragarh fort, the Garh Palace murals and stepwells',
+    blurb:
+      'Bundi has the painted chambers that Kipling wrote about and almost none of the crowds that go with them — the Chitrashala murals in the Garh Palace, Taragarh fort above it, and the Raniji ki Baori stepwell in the town. It is a short run from Kota and the usual way to see it is as a break on the Jaipur-to-Udaipur or Kota-to-Chittorgarh drive. Monkeys on the palace stairs are a real nuisance; carry a stick like the locals do.',
+    bestTime: 'October to March.',
+    from: ['kota', 'jaipur', 'udaipur', 'ajmer', 'chittorgarh', 'bhilwara', 'tonk'],
+  },
+  {
+    name: 'Mandawa',
+    state: 'Rajasthan',
+    kind: 'heritage',
+    knownFor: 'Painted Shekhawati havelis in the Shekhawati desert belt',
+    blurb:
+      'Mandawa is the easiest base in Shekhawati, a town of merchant havelis with frescoed walls inside and out, many of them half-abandoned and some converted into hotels. Nawalgarh, Fatehpur and Dundlod are the other painted towns within an hour, and seeing more than one is the point of the trip — they are too spread out for anything but a car. Entry to several havelis is through a caretaker who expects a small fee.',
+    bestTime: 'October to March.',
+    from: SHEKHAWATI,
+  },
+  {
+    name: 'Sariska',
+    state: 'Rajasthan',
+    kind: 'wildlife',
+    knownFor: 'A tiger reserve in the Aravallis, with the Kankwari fort',
+    blurb:
+      'Sariska is the closest tiger reserve to Delhi and the one that was repopulated after it lost its tigers entirely in 2004, so sightings are rarer than at Ranthambore but the drive is far shorter. Safaris are park gypsies from Sariska gate in fixed slots. The Pandupol Hanuman temple inside the park is open to pilgrims on Tuesdays and Saturdays, which is when the tracks are busiest.',
+    bestTime: 'October to June. Core zones close in the monsoon.',
+    from: ['alwar', 'jaipur', 'delhi', 'gurugram', 'bharatpur', 'ajmer', 'faridabad'],
+  },
+  {
+    name: 'Keoladeo National Park',
+    state: 'Rajasthan',
+    slug: 'keoladeo',
+    kind: 'wildlife',
+    knownFor: 'The Bharatpur bird sanctuary, on the Agra–Jaipur road',
+    blurb:
+      'Keoladeo is a man-made wetland at Bharatpur and the best bird site in north India, with painted storks and thousands of winter migrants on the shallow water. No motor vehicles go inside: it is a cycle, a cycle-rickshaw with a guide, or a walk along the raised bund. It sits between Agra and Jaipur, which makes it the natural second morning of a Golden Triangle drive, and Fatehpur Sikri is twenty minutes away.',
+    bestTime: 'November to February for migrants.',
+    from: ['bharatpur', 'agra', 'jaipur', 'delhi', 'alwar', 'gurugram', 'mathura'],
+  },
+  {
+    name: 'Osian',
+    state: 'Rajasthan',
+    kind: 'heritage',
+    tradition: 'hindu',
+    knownFor: 'Eighth-century temple ruins and dunes north of Jodhpur',
+    blurb:
+      'Osian was a Gupta-era trading town and what survives is a scatter of sandstone temples, the Sachiya Mata shrine still in worship on a hill and a Mahavira temple the Jain community maintains. The dunes behind it are the closest desert camp to Jodhpur, which is why a lot of Jaisalmer-length trips stop here instead. It is out on the Bikaner road and an easy half day.',
+    bestTime: 'October to March.',
+    from: ['jodhpur', 'bikaner', 'jaipur', 'pali', 'ajmer', 'jaisalmer', 'beawar'],
+  },
+  {
+    name: 'Bhangarh',
+    state: 'Rajasthan',
+    kind: 'heritage',
+    knownFor: 'A deserted fort town between Jaipur and Alwar',
+    blurb:
+      'Bhangarh is an abandoned seventeenth-century town — a bazaar street, temples and a palace at the back of the valley — and the Archaeological Survey board at the gate forbidding entry between sunset and sunrise is the reason most people have heard of it. In daylight it is simply one of the better-preserved ruined towns in India and almost empty. Abhaneri and Sariska are on the same loop.',
+    bestTime: 'October to March. Gates shut at sunset, strictly.',
+    from: ['jaipur', 'alwar', 'delhi', 'gurugram', 'bharatpur', 'ajmer', 'tonk'],
+  },
+  {
+    name: 'Abhaneri',
+    state: 'Rajasthan',
+    kind: 'heritage',
+    knownFor: 'Chand Baori, a stepwell of thirteen storeys and 3,500 steps',
+    blurb:
+      'Chand Baori at Abhaneri is the deepest and most photographed stepwell in India — a square shaft of criss-crossing stairs going down thirteen levels, with a pavilion on one side. The Harshat Mata temple beside it was broken up by Mahmud of Ghazni and partly reassembled. It is just off the Jaipur–Agra highway, which makes it the best possible break on that drive and one most people miss.',
+    bestTime: 'October to March.',
+    from: ['jaipur', 'bharatpur', 'alwar', 'agra', 'delhi', 'ajmer', 'tonk'],
+  },
 ];

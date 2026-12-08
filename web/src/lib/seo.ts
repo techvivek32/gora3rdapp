@@ -10,6 +10,8 @@
  * build with no env still emits correct absolute URLs. Point a local build
  * somewhere else with NEXT_PUBLIC_SITE_URL.
  */
+import { COMPANY } from './company';
+
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://gorataxi.com').replace(/\/$/, '');
 
 /** Absolute URL for a site-relative path. Canonicals must be absolute. */
@@ -92,4 +94,77 @@ export function clampDescription(text: string, max = 158): string {
 /** Indian rupees, no decimals — the form every fare on the site uses. */
 export function inr(n: number): string {
   return `₹${Math.round(n).toLocaleString('en-IN')}`;
+}
+
+/**
+ * The Open Graph and Twitter block every page shares.
+ *
+ * `src/app/opengraph-image.tsx` generates the card, and Next attaches it
+ * automatically — but only to a page that does not declare `openGraph` of its
+ * own. Every page type here does, to set its own title, description and URL,
+ * and an `openGraph` object without `images` drops the image entirely. The
+ * result was a site where only the home page had a social card.
+ *
+ * So the image is named explicitly, once, here. Returning the whole pair also
+ * means the five `generateMetadata` functions stop repeating the same object
+ * literal, which is how they drifted apart in the first place.
+ */
+export const OG_IMAGE = {
+  url: '/opengraph-image',
+  width: 1200,
+  height: 630,
+  alt: `${COMPANY.brand} — outstation and local cab booking across India`,
+};
+
+export function socialMeta({
+  url,
+  title,
+  description,
+}: {
+  url: string;
+  title: string;
+  description: string;
+}) {
+  return {
+    openGraph: {
+      type: 'website' as const,
+      url,
+      title,
+      description,
+      siteName: COMPANY.brand,
+      locale: 'en_IN',
+      images: [OG_IMAGE],
+    },
+    twitter: {
+      card: 'summary_large_image' as const,
+      title,
+      description,
+      images: [OG_IMAGE.url],
+    },
+  };
+}
+
+/**
+ * The longest page title Google will show before it cuts one off.
+ *
+ * It measures pixels, not characters, so this is an approximation — but a
+ * useful one. The ` | Gora Taxi` the root layout appends costs 12 of it, which
+ * is why `pickTitle` takes the part before the brand and budgets 50.
+ */
+export const TITLE_BUDGET = 50;
+
+/**
+ * The first of several titles that fits, or the shortest if none do.
+ *
+ * Indian city names run from Kota to Thiruvananthapuram, so one template
+ * cannot serve every page: "Cab to Somnath — Somnath Taxi Booking" fits
+ * comfortably and the same template for Visakhapatnam does not. Rather than
+ * cut a title mid-word — which puts the brand's own name in an ellipsis —
+ * each page offers a long form and a short one and takes whichever fits.
+ *
+ * Pass them longest first. The last is the fallback and is used even when it
+ * is too long, because a page with no title at all is worse.
+ */
+export function pickTitle(candidates: string[], budget = TITLE_BUDGET): string {
+  return candidates.find((t) => t.length <= budget) ?? candidates[candidates.length - 1];
 }

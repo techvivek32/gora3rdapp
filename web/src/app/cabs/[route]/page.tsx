@@ -3,10 +3,9 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { JsonLd } from '@/components/JsonLd';
 import { RouteStory } from '@/components/RouteStory';
-import { COMPANY } from '@/lib/company';
 import { routeCopy } from '@/lib/route-copy';
 import { destinationBySlug } from '@/lib/destinations';
-import { abs, clampDescription, cityPath, inr, parseRouteSlug, routePath } from '@/lib/seo';
+import { abs, cityPath, clampDescription, inr, parseRouteSlug, pickTitle, routePath, socialMeta } from '@/lib/seo';
 import {
   destinationPriorityPairs,
   getCabs,
@@ -82,7 +81,14 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   const km = facts ? `${Math.round(facts.distanceKm)} km` : '';
   const time = facts ? humanDuration(facts.durationSeconds) : '';
 
-  const title = `${from.name} to ${to.name} Cab — One Way & Round Trip Taxi`;
+  // Longest first. "Thiruvananthapuram to Visakhapatnam" leaves no room for
+  // the qualifier, and a title cut off mid-phrase reads worse than a short
+  // one that says the same thing.
+  const title = pickTitle([
+    `${from.name} to ${to.name} Cab — One Way & Round Trip`,
+    `${from.name} to ${to.name} Cab — Taxi Booking`,
+    `${from.name} to ${to.name} Cab Booking`,
+  ]);
 
   /**
    * A route with hand-written copy gets a hand-written snippet too.
@@ -120,8 +126,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
     title,
     description,
     alternates: { canonical: url },
-    openGraph: { type: 'website', url, title, description, siteName: COMPANY.brand, locale: 'en_IN' },
-    twitter: { card: 'summary_large_image', title, description },
+    ...socialMeta({ url, title, description }),
     // Stated outright because this page sits under /cabs, and the layout there
     // marks the fare-results screen `noindex`. Metadata is inherited down the
     // segment, so without this line every route page would quietly inherit it

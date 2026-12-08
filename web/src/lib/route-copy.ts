@@ -1871,6 +1871,245 @@ const COPY: Record<string, RouteCopy> = {
       },
     ],
   },
+  'jodhpur-to-jaisalmer': {
+    lede:
+      'Four hundred and something kilometres of nothing much, and that is the appeal. Pokhran is ' +
+      'the only real break, and the last hour is dunes on both sides.',
+    metaHook:
+      'Open desert highway through Pokhran. Leave early — there is very little on this road after dark.',
+    road: [
+      'The road out of Jodhpur past Osian is good, two lanes of well-kept highway, and it stays ' +
+        'that way the whole distance. What changes is what is beside it: scrub thins into sand, ' +
+        'the villages get further apart, and for long stretches there is nothing but the road and ' +
+        'the power line beside it.',
+      'Pokhran is the halfway point and the only place with a proper choice of food. After it the ' +
+        'driving is easy but featureless, and the fort appears on the horizon well before you get ' +
+        'to it.',
+      'This is a road to drive in daylight. There is little traffic, which sounds like a good ' +
+        'thing until something goes wrong — fuel stops are far apart, mobile coverage drops in ' +
+        'places, and cattle on the carriageway at dusk are a genuine hazard.',
+    ],
+    tips: [
+      {
+        title: 'Leave Jodhpur in the morning',
+        body:
+          'A morning start gets you to Jaisalmer with the afternoon free for the fort and the ' +
+          'evening free for the dunes, which is the whole point of going. An afternoon start ' +
+          'means driving the empty half in the dark.',
+      },
+      {
+        title: 'Osian is worth the twenty-minute stop',
+        body:
+          'The temple cluster at Osian is just off this road in the first hour and almost nobody ' +
+          'plans for it. Tell the driver before you set off, not when you pass the turning.',
+      },
+      {
+        title: 'The dunes are a separate drive',
+        body:
+          'Sam is about forty kilometres beyond Jaisalmer and Khuri further still. Both are an ' +
+          'evening run from the town, so keep the car with you rather than releasing it on arrival.',
+      },
+    ],
+    stops: [
+      { name: 'Osian', note: 'Eighth-century temples and the first dunes, just off the highway.' },
+      { name: 'Pokhran', note: 'The halfway town; fuel, food and the fort.' },
+      { name: 'Lathi', note: 'Last useful stop before the Jaisalmer approach.' },
+    ],
+    faqs: [
+      {
+        q: 'Is the Jodhpur to Jaisalmer road good?',
+        a:
+          'Yes — it is one of the better long highways in Rajasthan and the surface holds up the ' +
+          'whole way. The difficulty is not the road, it is how little there is along it, so ' +
+          'carry water and do not leave fuel to chance.',
+      },
+      {
+        q: 'Can we do Jaisalmer as a day trip from Jodhpur?',
+        a:
+          'It is possible and it is a poor idea. The driving alone fills most of a day, and the ' +
+          'desert sunset — the reason people come — happens after the hour you would need to turn ' +
+          'back. Two nights is the usual booking.',
+      },
+      {
+        q: 'Will the car take us to the Sam dunes?',
+        a:
+          'To the dunes, yes; onto them, no. Vehicles stop at the edge and the last stretch is a ' +
+          'camel or a local jeep. Say the dunes are on the plan when you book so the evening is ' +
+          'allowed for.',
+      },
+    ],
+  },
+  'jaisalmer-to-jodhpur': {
+    lede:
+      'The same empty highway in reverse, and an easier drive for it — you know what is coming and ' +
+      'Jodhpur has somewhere to be at the other end.',
+    metaHook:
+      'Straight run back through Pokhran. Morning departures leave the Jodhpur fort open on arrival.',
+    road: [
+      'Leaving Jaisalmer the road is clear from the edge of town and the first two hours are the ' +
+        'emptiest. Pokhran comes at about the midpoint and is the sensible place to stop, because ' +
+        'after it the villages are closer together and the traffic picks up.',
+      'The last stretch into Jodhpur runs past Osian and then into city traffic, which is where ' +
+        'the time goes. Mehrangarh is on the far side of the old town from this road, so allow for ' +
+        'that if you are going straight there.',
+      'If you are carrying on to Udaipur or Mount Abu, Jodhpur is a change of road rather than a ' +
+        'night — but the two drives back to back make a long day, so most people break it here.',
+    ],
+    tips: [
+      {
+        title: 'Start early if the fort is the plan',
+        body:
+          'Mehrangarh takes a good two hours and closes in the evening. A morning departure from ' +
+          'Jaisalmer gets you there with time; an afternoon one does not.',
+      },
+      {
+        title: 'Keep the morning for the dunes',
+        body:
+          'Sunrise at Sam and then the drive back works well, and the road is at its emptiest ' +
+          'early. It adds about an hour to the day.',
+      },
+      {
+        title: 'Osian on the way in, not out',
+        body:
+          'Coming this direction Osian is in the last hour, when everyone is tired of the car. If ' +
+          'you want it, do it on the way out instead.',
+      },
+    ],
+    stops: [
+      { name: 'Pokhran', note: 'Midpoint; fuel and a proper meal.' },
+      { name: 'Osian', note: 'Temple cluster in the last hour before Jodhpur.' },
+      { name: 'Mandore', note: 'Royal cenotaphs in a garden on the city edge.' },
+    ],
+    faqs: [
+      {
+        q: 'What is there to stop for on the way back?',
+        a:
+          'Pokhran for food, and Osian for the temples if you did not see them on the way out. ' +
+          'Beyond those two the road is open desert, which is pleasant to drive and short on ' +
+          'reasons to pull over.',
+      },
+      {
+        q: 'Can we go on to Udaipur the same day?',
+        a:
+          'Only if you leave Jaisalmer at first light, and it makes for a very long day in the ' +
+          'car. A night in Jodhpur between the two legs is how this is normally booked.',
+      },
+    ],
+  },
+  'bangalore-to-coorg': {
+    lede:
+      'Two usable roads and they are not the same drive. Mysore is longer and smoother; ' +
+      'Kanakapura is shorter and slower.',
+    metaHook:
+      'Via Mysore for the smooth road, via Kanakapura for the short one. Friday evenings are the problem.',
+    road: [
+      'The Mysore highway is the one most drivers take: four lanes to Mysore, then Hunsur and ' +
+        'Kushalnagar on good two-lane road, and the climb into Madikeri at the end. It is the ' +
+        'faster route in practice even though it is the longer one on paper.',
+      'The Kanakapura route cuts through Mysore district by smaller roads and is shorter in ' +
+        'distance, but it is single-lane in stretches with villages on the carriageway. It is ' +
+        'worth it on a weekday morning and not worth it in the rain.',
+      'Getting out of Bangalore is most of the difficulty either way. A Friday evening departure ' +
+        'can lose well over an hour before the city even ends, and the Mysore road carries the ' +
+        'whole weekend out with it.',
+    ],
+    tips: [
+      {
+        title: 'Leave before seven, or after nine',
+        body:
+          'The Mysore road out of Bangalore is at its worst in the morning commute and on Friday ' +
+          'evenings. Either beat it or let it pass; the difference is more than an hour.',
+      },
+      {
+        title: 'Keep the car for the whole stay',
+        body:
+          'Abbey falls, Dubare, Talacauvery and Raja’s Seat are each a separate drive from ' +
+          'Madikeri and there is almost no transport between them. Releasing the car on arrival ' +
+          'is the mistake people make here.',
+      },
+      {
+        title: 'The monsoon is the point, and the catch',
+        body:
+          'June to September is when Coorg looks like the photographs and when the ghat road is ' +
+          'at its most slippery. If you are going then, allow extra time on the climb rather ' +
+          'than booking a tight return.',
+      },
+    ],
+    stops: [
+      { name: 'Mysore', note: 'The natural lunch halt, and worth a night of its own.' },
+      { name: 'Hunsur', note: 'Last town before the coffee country begins.' },
+      { name: 'Kushalnagar', note: 'The Tibetan settlement at Bylakuppe is just off the road here.' },
+    ],
+    faqs: [
+      {
+        q: 'Which route to Coorg is better from Bangalore?',
+        a:
+          'Via Mysore for almost everyone — it is wider, better surfaced and quicker in real ' +
+          'conditions. The Kanakapura road is shorter and makes sense only in dry weather on a ' +
+          'weekday.',
+      },
+      {
+        q: 'Is one night in Coorg enough?',
+        a:
+          'It is enough for Madikeri and one or two sights. Dubare and Talacauvery in opposite ' +
+          'directions need a second day, which is why two nights is the common booking.',
+      },
+      {
+        q: 'Can we add Mysore to the same trip?',
+        a:
+          'Yes, and it barely costs anything extra because it is on the way. A round trip that ' +
+          'breaks at Mysore in one direction is charged on the distance driven, not as two ' +
+          'bookings.',
+      },
+    ],
+  },
+  'coorg-to-bangalore': {
+    lede:
+      'Downhill out of the coffee and then the long run in. Sunday afternoon is the one thing ' +
+      'worth planning around.',
+    metaHook:
+      'Easy road back through Kushalnagar and Mysore. Leave Coorg early on a Sunday or you will sit in it.',
+    road: [
+      'The descent from Madikeri is short and the road after Kushalnagar is good all the way to ' +
+        'Mysore. From Mysore it is four-lane highway into Bangalore, which is the quick part and ' +
+        'also the part that fills up.',
+      'Sunday evening on the Mysore–Bangalore highway is the busiest stretch of road in the ' +
+        'state, and the tolls back up along with it. Leaving Coorg in the morning rather than ' +
+        'after lunch makes a bigger difference than any choice of route.',
+      'Bylakuppe and the Namdroling monastery are just off this road near Kushalnagar and take ' +
+        'about an hour, which is the best use of an early start if you have one.',
+    ],
+    tips: [
+      {
+        title: 'Out by nine on a Sunday',
+        body:
+          'The traffic builds from Mysore inwards through the afternoon. A morning departure gets ' +
+          'you in before it; a lunchtime one does not.',
+      },
+      {
+        title: 'Stop at Bylakuppe, not at Mysore',
+        body:
+          'If you only have time for one halt, the golden temple at Namdroling is the better one ' +
+          'on this leg — Mysore deserves more than the hour you will give it on a drive home.',
+      },
+    ],
+    faqs: [
+      {
+        q: 'When should we leave Coorg for Bangalore?',
+        a:
+          'In the morning, especially on a Sunday. The road is good but the last hundred ' +
+          'kilometres carry the entire weekend back into the city, and that is where the time ' +
+          'goes.',
+      },
+      {
+        q: 'Can we be dropped at Bangalore airport?',
+        a:
+          'Yes. Mention it when you book — the airport is on the north side of the city and this ' +
+          'road comes in from the south-west, so the driver will route around rather than ' +
+          'through.',
+      },
+    ],
+  },
 };
 
 /** The editorial for a route, or `undefined` when it has none. */

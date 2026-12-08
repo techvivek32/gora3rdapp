@@ -148,4 +148,143 @@ export const GUJARAT: Destination[] = [
     bestTime: 'November to February, around the full moon.',
     from: ['ahmedabad', 'rajkot', 'gandhinagar', 'morbi', 'surat', 'gandhidham'],
   },
+  {
+    name: 'Rani ki Vav',
+    state: 'Gujarat',
+    slug: 'rani-ki-vav',
+    kind: 'heritage',
+    knownFor: 'The Patan stepwell, seven storeys of carving underground',
+    blurb:
+      'Rani ki Vav at Patan is a stepwell built as an inverted temple, seven levels of sculpture going down to the water, and it survived precisely because the Saraswati silted it over for centuries. It is the one on the hundred-rupee note. Patan is also where Patola saris are woven on double-ikat looms, and the Sun Temple at Modhera is thirty kilometres away, so the three make one full day out of Ahmedabad.',
+    bestTime: 'October to March.',
+    from: [...GUJ, 'mehsana', 'palanpur', 'nadiad', 'surendranagar'],
+  },
+  {
+    name: 'Champaner and Pavagadh',
+    state: 'Gujarat',
+    slug: 'champaner',
+    kind: 'heritage',
+    knownFor: 'A UNESCO Sultanate city below the Kalika Mata hill shrine',
+    blurb:
+      'Champaner is a sixteenth-century capital that was abandoned and never built over, so the Jami Masjid and the step-wells stand much as they were left, and above them Pavagadh hill carries the Kalika Mata temple that draws a very large pilgrimage. The two halves of the site need different plans: the ruins are a drive-and-walk, the temple is a ropeway plus steps, and weekends and Navratri are when the queue up the hill is hours long. Vadodara is the nearest city and the usual base.',
+    bestTime: 'October to March. Avoid Navratri unless you are going for it.',
+    from: ['vadodara', 'ahmedabad', 'bharuch', 'anand', 'nadiad', 'surat', 'gandhinagar'],
+  },
+  {
+    name: 'Polo Forest',
+    state: 'Gujarat',
+    slug: 'polo-forest',
+    kind: 'nature',
+    knownFor: 'Fifteenth-century ruins in a teak forest on the Harnav',
+    blurb:
+      'The Polo forest near Vijaynagar is a stretch of teak and bamboo along the Harnav river with Jain and Shiva temple ruins scattered through it, and it is the closest thing to a green weekend that north Gujarat has. It is at its best in and just after the monsoon, when the river actually runs. Abhapur is where the main cluster of ruins is and the forest roads beyond it are rough, so a high-clearance car helps.',
+    bestTime: 'July to February.',
+    from: [...GUJ, 'mehsana', 'palanpur', 'nadiad', 'udaipur'],
+  },
+  {
+    name: 'Salangpur',
+    state: 'Gujarat',
+    kind: 'temple',
+    tradition: 'hindu',
+    knownFor: 'Kashtbhanjan Dev Hanuman, in the Botad district',
+    blurb:
+      'Salangpur is the Kashtbhanjan Dev Hanuman temple and it is one of the busiest shrines in Saurashtra, run by the Swaminarayan Vadtal Gadi with a free meal hall that feeds in thousands. Saturdays and Hanuman Jayanti are when the queue is longest. It is directly off the Ahmedabad–Bhavnagar road, which is why so many Gujarat trips put it on the way somewhere else rather than make a journey of it.',
+    bestTime: 'October to March. Saturdays are the crowded day.',
+    from: [...GUJ, 'surendranagar', 'veraval', 'morbi', 'junagadh'],
+  },
+  {
+    name: 'Virpur',
+    state: 'Gujarat',
+    kind: 'temple',
+    tradition: 'hindu',
+    knownFor: 'The Jalaram Bapa shrine, where nothing is accepted as offering',
+    blurb:
+      'Virpur is the house Jalaram Bapa lived in, kept as it was, and the one thing everybody knows about it is that the temple takes no money — no donation box, no paid darshan, and a free meal served to anyone who comes. It is a small place and the visit is short. It sits between Rajkot and Junagadh, so it is usually folded into a Somnath or Girnar drive.',
+    bestTime: 'All year. Busiest around Jalaram Jayanti in November.',
+    from: [...SAURASHTRA, 'ahmedabad', 'surat', 'veraval', 'surendranagar'],
+  },
+  {
+    name: 'Chotila',
+    state: 'Gujarat',
+    kind: 'temple',
+    tradition: 'hindu',
+    knownFor: 'Chamunda Mata on a hilltop, on the Ahmedabad–Rajkot highway',
+    blurb:
+      'Chotila is a hill with the Chamunda Mata temple on top and the climb is a flight of stone steps — a few hundred of them, done barefoot, with handrails and shade in places. The car stops at the base. It sits right on the Ahmedabad–Rajkot highway, which makes it the standard halt on that drive rather than a trip of its own, and the reason almost every Saurashtra itinerary passes it.',
+    bestTime: 'October to March. Navratri is the big festival.',
+    from: [...GUJ, 'surendranagar', 'jamnagar', 'junagadh', 'morbi'],
+  },
+  {
+    name: 'Shamlaji',
+    state: 'Gujarat',
+    kind: 'temple',
+    tradition: 'hindu',
+    knownFor: 'A carved Vishnu temple on the Meshwo, near the Rajasthan border',
+    blurb:
+      'Shamlaji is an old Vishnu temple in white sandstone on the bank of the Meshwo, and the carving on it is better than its modest reputation suggests. The fair around Kartik Purnima turns the whole riverside into a tribal market for a fortnight and is the one time the place is crowded. It is on the Ahmedabad–Udaipur road, which makes it an easy stop on that drive.',
+    bestTime: 'October to March. The fair is in November.',
+    from: [...GUJ, 'mehsana', 'palanpur', 'udaipur', 'nadiad'],
+  },
+  {
+    name: 'Bahucharaji',
+    state: 'Gujarat',
+    kind: 'temple',
+    tradition: 'hindu',
+    knownFor: 'One of the three principal Shakti seats of Gujarat',
+    blurb:
+      'Bahucharaji is the third of Gujarat’s great Devi seats alongside Ambaji and Pavagadh, and the shrine is in the middle of a small town in Mehsana district with the original varkhadi tree in its compound. It is a straightforward drive and a short visit. Modhera and Patan are close enough that the three are usually seen in one day out of Ahmedabad.',
+    bestTime: 'October to March.',
+    from: [...GUJ, 'mehsana', 'palanpur', 'nadiad', 'surendranagar'],
+  },
+  {
+    name: 'Dholavira',
+    state: 'Gujarat',
+    kind: 'heritage',
+    knownFor: 'A UNESCO Harappan city on an island in the Rann',
+    blurb:
+      'Dholavira is the Harappan city on Khadir island, and what makes it worth the long drive is the water engineering — a system of reservoirs cut into rock that kept a city alive in a desert, plus the signboard of ten characters nobody has read. The road crosses the Rann itself on a causeway, which is the other reason to go. There is almost nothing out there, so fuel up at Rapar and carry water.',
+    bestTime: 'November to February.',
+    from: ['gandhidham', 'rajkot', 'morbi', 'ahmedabad', 'jamnagar', 'surendranagar'],
+  },
+  {
+    name: 'Mandvi Beach',
+    state: 'Gujarat',
+    slug: 'mandvi',
+    kind: 'beach',
+    knownFor: 'A Kutch shipbuilding town, with the Vijay Vilas palace',
+    blurb:
+      'Mandvi is where wooden dhows are still built by hand on the beach at the mouth of the Rukmavati, and the yard is open to walk through, which is the real reason to come. The Vijay Vilas palace and its private beach are a short drive down the coast. It is the one proper seaside in Kutch and the natural second half of a Rann trip.',
+    bestTime: 'October to March.',
+    from: ['gandhidham', 'rajkot', 'jamnagar', 'ahmedabad', 'morbi', 'porbandar'],
+  },
+  {
+    name: 'Nal Sarovar',
+    state: 'Gujarat',
+    kind: 'wildlife',
+    knownFor: 'A shallow bird lake west of Ahmedabad',
+    blurb:
+      'Nal Sarovar is a wide, shallow lake that fills with flamingos, pelicans and cranes through the winter, and the way to see them is a flat-bottomed boat poled out among the islands from the jetty at Vekaria. Go at first light; by mid-morning the birds have moved out to the far water and the heat is unpleasant. It is the easiest half-day wildlife trip out of Ahmedabad.',
+    bestTime: 'November to February, at dawn.',
+    from: [...GUJ, 'surendranagar', 'nadiad', 'anand', 'mehsana'],
+  },
+  {
+    name: 'Velavadar',
+    state: 'Gujarat',
+    kind: 'wildlife',
+    knownFor: 'Blackbuck on open grassland, and a wolf population',
+    blurb:
+      'Velavadar is flat grassland rather than forest, which means you actually see what is there — large blackbuck herds in the open, Indian wolf if you are lucky, and one of the biggest harrier roosts in the world through the winter. Safaris are jeeps on marked tracks and the park is small enough to cover in a morning. It is a short run from Bhavnagar and an easy day from Ahmedabad.',
+    bestTime: 'November to March. Closed in the monsoon.',
+    from: ['bhavnagar', 'ahmedabad', 'rajkot', 'surendranagar', 'vadodara', 'surat'],
+  },
+  {
+    name: 'Lothal',
+    state: 'Gujarat',
+    kind: 'heritage',
+    knownFor: 'The Harappan dockyard, and the new maritime museum',
+    blurb:
+      'Lothal is the Harappan port, and the thing to see is the brick basin most archaeologists read as a tidal dock — the oldest known in the world — along with the bead factory and the drains. The site itself is low and weathered, so the small museum beside it does a lot of the explaining. It is an easy morning from Ahmedabad and far closer than Dholavira.',
+    bestTime: 'November to February.',
+    from: [...GUJ, 'nadiad', 'anand', 'surendranagar', 'bhavnagar'],
+  },
 ];

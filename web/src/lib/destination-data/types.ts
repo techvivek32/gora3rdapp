@@ -44,6 +44,8 @@ export type DestinationSetId =
   | 'ashtavinayak'
   | 'pancha-bhoota'
   | 'arupadai-veedu'
+  | 'navagraha'
+  | 'pancha-kedar'
   | 'sikh-takht'
   | 'buddhist-circuit'
   | 'jain-tirth'

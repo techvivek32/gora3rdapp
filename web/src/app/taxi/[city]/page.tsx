@@ -2,8 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { JsonLd } from '@/components/JsonLd';
-import { COMPANY } from '@/lib/company';
-import { abs, cityPath, clampDescription, inr, routePath, statePath } from '@/lib/seo';
+import { abs, cityPath, clampDescription, inr, pickTitle, routePath, socialMeta, statePath } from '@/lib/seo';
 import {
   destinationsByState,
   destinationsFromCity,
@@ -68,10 +67,22 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   // every other city the honest offer is the intercity trip, and the page says
   // that instead of implying a local fleet in a town it has never worked in.
   const title = asPlace
-    ? `Cab to ${asPlace.name} — ${asPlace.name} Taxi Booking from Any City`
+    ? pickTitle([
+        `Cab to ${asPlace.name} — ${asPlace.name} Taxi Booking`,
+        `Cab to ${asPlace.name} — Taxi Booking & Fare`,
+        `Cab to ${asPlace.name}`,
+      ])
     : city.served
-      ? `Cab Service in ${city.name} — Outstation & Local Taxi Booking`
-      : `${city.name} Cab Booking — Outstation Taxi & One Way Drop`;
+      ? pickTitle([
+          `Cab Service in ${city.name} — Outstation & Local Taxi`,
+          `Cab Service in ${city.name} — Outstation Taxi`,
+          `Cab Service in ${city.name}`,
+        ])
+      : pickTitle([
+          `${city.name} Cab Booking — Outstation Taxi & One Way Drop`,
+          `${city.name} Cab Booking — Outstation Taxi`,
+          `${city.name} Cab Booking`,
+        ]);
   const description = clampDescription(
     asPlace
       ? `${asPlace.knownFor}. Book a cab to ${where} at a fixed per-kilometre fare — one way or round trip, with a driver who waits while you are inside.`
@@ -85,8 +96,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
     title,
     description,
     alternates: { canonical: url },
-    openGraph: { type: 'website', url, title, description, siteName: COMPANY.brand, locale: 'en_IN' },
-    twitter: { card: 'summary_large_image', title, description },
+    ...socialMeta({ url, title, description }),
   };
 }
 
@@ -260,6 +270,37 @@ export default async function CityPage({ params }: { params: Promise<Params> }) 
             }
           : { '@type': 'City', name: city.name, containedInPlace: city.state || undefined },
     },
+    /**
+     * The place itself, declared separately from the cab service.
+     *
+     * `TaxiService.areaServed` says where the car goes; it says nothing about
+     * what is there. A page about Somnath is also a page about a temple, and a
+     * `TouristAttraction` node is how that gets said in a form a search engine
+     * can use for a “places to visit” result rather than only a transport one.
+     *
+     * Only emitted where real editorial exists, because the only honest
+     * `description` for the node is the curated blurb. A templated sentence
+     * about fares would make this node noise.
+     */
+    ...(place
+      ? [
+          {
+            '@context': 'https://schema.org',
+            '@type': 'TouristAttraction',
+            '@id': `${url}#attraction`,
+            name: place.name,
+            description: place.blurb,
+            address: {
+              '@type': 'PostalAddress',
+              addressRegion: place.state,
+              addressCountry: 'IN',
+            },
+            ...(circuits.length
+              ? { isPartOf: circuits.map((c) => ({ '@type': 'ItemList', name: c.name })) }
+              : {}),
+          },
+        ]
+      : []),
     {
       '@context': 'https://schema.org',
       '@type': 'FAQPage',

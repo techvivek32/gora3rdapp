@@ -48,6 +48,40 @@ shorter list of pages that deserve to rank beats a longer list that does not.
 the build set otherwise, because an invalid feeder is a link to a 404 and the
 hub page is where a crawler finds it first.
 
+## Coverage, and the states that are legitimately empty
+
+`coverage.js` audits the list against all 36 states and union territories.
+Every state with a road has something, and the kind mix is deliberately not
+all temples — roughly a third of the list is hills, nature, beaches and
+wildlife, because "manali taxi" and "coorg cab from bangalore" are as much of
+the search volume as "jyotirlinga tour".
+
+Four states come out at zero, and all four are correct:
+
+- **Delhi** and **Chandigarh.** Everything worth seeing in either is inside the
+  city — India Gate, Qutb Minar, the Rock Garden, the Rose Garden. By the test
+  above those are local trips, not outstation pages. The city pages carry them.
+- **Andaman and Nicobar** and **Lakshadweep.** No road to the mainland.
+  `NO_ROAD_TO_MAINLAND` in `seo-data.ts` already drops Port Blair and Kavaratti
+  from the route cross product for the same reason.
+
+Manipur, Mizoram, Nagaland, Arunachal Pradesh and Daman and Diu are thin on
+purpose: between them they have a handful of cities in the whole list, so there
+is almost nothing to feed a route from. Adding more places there would publish
+pages with no origin behind them.
+
+## The circuits
+
+`sets.ts` holds fourteen. They are the highest-intent pages here, because a
+query like "navagraha temple tour by car" or "how many days is char dham by
+road" is about the *set* and no single temple page can answer it. Two rules:
+
+- **Membership is declared in both directions** — the set lists its members
+  and each member names its sets. `index.ts` throws if they disagree, which is
+  how a circuit avoids silently losing a temple.
+- **Members are in yatra order, not alphabetical.** For the Ashtavinayak, the
+  Chota Char Dham and the Pancha Kedar the sequence is the pilgrimage.
+
 ## Rules for the prose
 
 1. **No timings, no fares, no phone numbers.** Darshan hours, aarti times and
@@ -77,5 +111,9 @@ hub page is where a crawler finds it first.
 | `types.ts` | `Destination`, the kinds, the traditions, the set ids |
 | `sets.ts` | the canonical collections and their editorial |
 | `feeders.ts` | shared origin lists, so the data stays readable |
-| `gujarat.ts` … `andhra-telangana.ts` | the destinations, by region |
+| `gujarat.ts`, `rajasthan.ts`, `maharashtra.ts`, `goa-west-coast.ts` | the west and the Konkan |
+| `central.ts` | Madhya Pradesh and Chhattisgarh |
+| `uttar-pradesh.ts`, `uttarakhand.ts`, `himachal.ts`, `jammu-ladakh.ts`, `punjab-haryana.ts` | the north |
+| `east.ts`, `northeast.ts` | Odisha, Jharkhand, Bihar, Bengal, and the seven states |
+| `tamil-nadu.ts`, `kerala-karnataka.ts`, `andhra-telangana.ts` | the south |
 | `index.ts` | assembles them, resolves slugs, exposes the lookups |

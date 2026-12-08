@@ -1,8 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { JsonLd } from '@/components/JsonLd';
-import { COMPANY } from '@/lib/company';
-import { abs, cityPath, clampDescription, routePath } from '@/lib/seo';
+import { abs, cityPath, clampDescription, routePath, socialMeta } from '@/lib/seo';
 import { getCities } from '@/lib/seo-data';
 import {
   DESTINATION_KIND_HEADING,
@@ -27,7 +26,11 @@ import {
  */
 export const revalidate = 86400;
 
-const TITLE = 'Temple & Pilgrimage Cab Tours \u2014 Jyotirlinga, Char Dham, Ashtavinayak';
+// Kept under 60 characters so Google shows all of it. The circuit names it
+// used to carry — Jyotirlinga, Char Dham, Ashtavinayak — pushed the title past
+// eighty and got the end of it cut off. They belong in the description and on
+// the h1, which have the room.
+const TITLE = 'Temple Tours & Places to Visit in India by Cab';
 const DESCRIPTION =
   'Hire a car with a driver for the 12 Jyotirlingas, Char Dham, Ashtavinayak, the Shakti Peethas and every other place people travel to by road. Per-kilometre fares, and the driver waits while you are there.';
 
@@ -35,15 +38,7 @@ export const metadata: Metadata = {
   title: TITLE,
   description: clampDescription(DESCRIPTION),
   alternates: { canonical: abs('/destinations') },
-  openGraph: {
-    type: 'website',
-    url: abs('/destinations'),
-    title: TITLE,
-    description: clampDescription(DESCRIPTION),
-    siteName: COMPANY.brand,
-    locale: 'en_IN',
-  },
-  twitter: { card: 'summary_large_image', title: TITLE, description: clampDescription(DESCRIPTION) },
+  ...socialMeta({ url: abs('/destinations'), title: TITLE, description: clampDescription(DESCRIPTION) }),
 };
 
 export default async function DestinationsPage() {
@@ -133,7 +128,7 @@ export default async function DestinationsPage() {
 
       {/* The sets go first, above the {all.length} individual places.
           Somebody looking for the Jyotirlingas wants the circuit, not an
-          alphabetical list they have to assemble it from themselves \u2014 and
+          alphabetical list they have to assemble it from themselves — and
           the circuit is what the multi-day hire is sold as. */}
       <section className="bg-surface py-12">
         <div className="mx-auto max-w-5xl px-4">

@@ -210,15 +210,19 @@ export async function CityLinkHub() {
                 </li>
               ))}
             </ul>
-            {/* Two links out, not one. The hub is the browse page; the
-                Jyotirlinga circuit is a ten-day hire and the single highest
-                intent query the site has. */}
+            {/* Named circuits ahead of the hub, not just the hub. These three
+                are multi-day hires and among the highest-intent queries the
+                site has, and the home page is the strongest internal link it
+                can give them. The hub is last because it is a browse page. */}
             <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-[15px] font-semibold">
               <Link href="/destinations/jyotirlinga" className="text-brand-600 hover:underline">
                 12 Jyotirlinga tour &rarr;
               </Link>
               <Link href="/destinations/chota-char-dham" className="text-brand-600 hover:underline">
                 Char Dham yatra &rarr;
+              </Link>
+              <Link href="/destinations/navagraha" className="text-brand-600 hover:underline">
+                Navagraha temples &rarr;
               </Link>
               <Link href="/destinations" className="text-brand-600 hover:underline">
                 All the places we drive to &rarr;

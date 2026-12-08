@@ -2,8 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { JsonLd } from '@/components/JsonLd';
-import { COMPANY } from '@/lib/company';
-import { abs, cityPath, clampDescription, inr, routePath, statePath } from '@/lib/seo';
+import { abs, cityPath, clampDescription, inr, pickTitle, routePath, socialMeta, statePath } from '@/lib/seo';
 import { getCabs, getCities, statesOf } from '@/lib/seo-data';
 import { DESTINATION_KIND_LABEL, destinationBySlug } from '@/lib/destinations';
 
@@ -31,7 +30,11 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   const state = statesOf(await getCities()).find((s) => s.slug === slug);
   if (!state) return { title: 'State not found', robots: { index: false, follow: false } };
 
-  const title = `${state.name} Cab Service — Outstation & Local Taxi Booking`;
+  const title = pickTitle([
+    `${state.name} Cab Service — Outstation & Local Taxi`,
+    `${state.name} Cab Service — Outstation Taxi`,
+    `${state.name} Cab Service`,
+  ]);
   const description = clampDescription(
     `Book a cab anywhere in ${state.name} at a fixed per-kilometre fare. Outstation drops, round trips and hourly rentals across ${state.cities.filter((c) => !c.destinationOnly).map((c) => c.name).join(', ')}.`,
   );
@@ -41,8 +44,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
     title,
     description,
     alternates: { canonical: url },
-    openGraph: { type: 'website', url, title, description, siteName: COMPANY.brand, locale: 'en_IN' },
-    twitter: { card: 'summary_large_image', title, description },
+    ...socialMeta({ url, title, description }),
   };
 }
 

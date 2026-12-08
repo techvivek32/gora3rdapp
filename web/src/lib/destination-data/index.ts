@@ -7,10 +7,14 @@
 import { ANDHRA_TELANGANA } from './andhra-telangana';
 import { CENTRAL } from './central';
 import { EAST } from './east';
+import { GOA_WEST_COAST } from './goa-west-coast';
 import { GUJARAT } from './gujarat';
+import { HIMACHAL } from './himachal';
+import { JAMMU_LADAKH } from './jammu-ladakh';
 import { KERALA_KARNATAKA } from './kerala-karnataka';
 import { MAHARASHTRA } from './maharashtra';
-import { NORTH } from './north';
+import { NORTHEAST } from './northeast';
+import { PUNJAB_HARYANA } from './punjab-haryana';
 import { RAJASTHAN } from './rajasthan';
 import { TAMIL_NADU } from './tamil-nadu';
 import { UTTARAKHAND } from './uttarakhand';
@@ -30,8 +34,12 @@ export const DESTINATIONS: Destination[] = [
   ...CENTRAL,
   ...UTTAR_PRADESH,
   ...UTTARAKHAND,
-  ...NORTH,
+  ...HIMACHAL,
+  ...JAMMU_LADAKH,
+  ...PUNJAB_HARYANA,
   ...EAST,
+  ...NORTHEAST,
+  ...GOA_WEST_COAST,
   ...TAMIL_NADU,
   ...KERALA_KARNATAKA,
   ...ANDHRA_TELANGANA,

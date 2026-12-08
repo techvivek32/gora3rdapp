@@ -18,6 +18,8 @@ export const MARATHWADA = ['aurangabad', 'nanded', 'latur', 'parbhani', 'solapur
 // ── North ───────────────────────────────────────────────────────────────────
 export const NCR = ['delhi', 'gurugram', 'noida', 'faridabad', 'ghaziabad'];
 export const PUNJAB = ['amritsar', 'jalandhar', 'ludhiana', 'patiala', 'bathinda', 'pathankot'];
+/** The plains and foothill towns a Himachal hill trip is driven from. */
+export const HP_PLAINS = ['chandigarh', 'panchkula', 'ambala', 'mohali', 'shimla', 'mandi', 'solan'];
 export const DOON = ['dehradun', 'haridwar', 'rishikesh', 'roorkee'];
 /** The plains cities a Himalayan yatra is actually driven from. */
 export const YATRA_PLAINS = [...NCR, 'dehradun', 'haridwar', 'rishikesh', 'chandigarh', 'meerut'];

@@ -48,6 +48,107 @@ export const KERALA_KARNATAKA: Destination[] = [
     from: [...KERALA, 'madurai', 'coimbatore', 'bangalore'],
   },
 
+  {
+    name: 'Alappuzha',
+    state: 'Kerala',
+    slug: 'alappuzha',
+    kind: 'nature',
+    knownFor: 'The Alleppey backwaters and the houseboat jetties',
+    blurb:
+      'Alappuzha is where the backwater houseboats start, and the drive matters more than people expect: boats cast off from the Finishing Point jetty at a fixed hour, usually around noon, and a late arrival loses you a night on the water. Most bookings are an overnight stay on the boat, so the car waits or comes back the next morning. Vembanad lake behind the town is the largest in Kerala and the snake-boat races run on it in August and September.',
+    bestTime: 'September to March. Boats run all year but the monsoon is wet.',
+    from: ['kochi', 'kottayam', 'thiruvananthapuram', 'thrissur', 'kollam', 'madurai'],
+  },
+  {
+    name: 'Kumarakom',
+    state: 'Kerala',
+    kind: 'nature',
+    knownFor: 'A bird sanctuary and quiet backwaters on Vembanad lake',
+    blurb:
+      'Kumarakom is the quieter side of the same lake as Alappuzha — a bird sanctuary on a bend of the Kavanattinkara, resorts strung along the water, and far less boat traffic. People who want the backwaters without the jetty crowds come here instead, and it is closer to Kottayam than to Kochi. A day cruise out of Kumarakom and a houseboat night out of Alappuzha are often combined in one trip.',
+    bestTime: 'November to February for birds; the lake is good all year.',
+    from: ['kottayam', 'kochi', 'alappuzha', 'thrissur', 'thiruvananthapuram', 'kollam'],
+  },
+  {
+    name: 'Thekkady',
+    state: 'Kerala',
+    kind: 'wildlife',
+    knownFor: 'Periyar tiger reserve and the lake boat ride',
+    blurb:
+      'Thekkady is the town at the gate of Periyar, and the thing almost everyone comes for is the boat on the reservoir, which is where the elephants and gaur are actually seen. Tickets are sold the same morning from a counter inside the reserve and the early sailings go first, so an overnight stay beats a day trip. The road up from Kottayam climbs through cardamom estates and is slow in the last stretch.',
+    bestTime: 'October to March. Boats are cancelled in heavy rain.',
+    from: [...KERALA, 'madurai', 'coimbatore', 'dindigul'],
+  },
+  {
+    name: 'Wayanad',
+    state: 'Kerala',
+    kind: 'hill',
+    knownFor: 'Coffee and pepper country with Edakkal caves and Banasura dam',
+    blurb:
+      'Wayanad is a plateau rather than a single town — Kalpetta, Sulthan Bathery and Mananthavady are the three bases and sights sit half an hour apart, which is why a car stays hired for the whole stay here. Edakkal caves need a steep walk, Banasura is the earth dam, and Chembra has the heart-shaped lake. The ghat road up from Kozhikode has nine hairpins and the one from Mysore passes through Bandipur, which shuts to traffic at night.',
+    bestTime: 'October to May. Landslide closures are possible in the monsoon.',
+    from: ['kozhikode', 'kannur', 'kochi', 'mysore', 'bangalore', 'malappuram', 'thrissur'],
+  },
+  {
+    name: 'Vagamon',
+    state: 'Kerala',
+    kind: 'hill',
+    knownFor: 'Grass hills, a pine forest and paragliding above Idukki',
+    blurb:
+      'Vagamon is the least built-up of the Kerala hill stations — rolling meadows, a planted pine forest, and a cluster of hills that people drive up for the view and the paragliding season. There is very little town, which is the appeal and also the catch: eat where you stay. It is an easy detour between Kottayam and Thekkady, and most people fold it into a Munnar trip rather than visiting on its own.',
+    bestTime: 'September to February.',
+    from: ['kottayam', 'kochi', 'thiruvananthapuram', 'thrissur', 'alappuzha', 'kollam'],
+  },
+  {
+    name: 'Athirappilly',
+    state: 'Kerala',
+    kind: 'nature',
+    knownFor: 'Kerala’s widest waterfall, on the Chalakudy river',
+    blurb:
+      'Athirappilly is the one waterfall in Kerala that looks like the pictures, and the run of road beyond it to Vazhachal and Malakkappara is as much of the trip as the falls themselves. The viewing path down to the base is closed when the river is high, which is most of the monsoon. Forest-department gates on the Malakkappara road shut in the evening, so start early if you mean to drive through.',
+    bestTime: 'September to January. Full flow just after the monsoon.',
+    from: ['thrissur', 'kochi', 'palakkad', 'kottayam', 'kozhikode', 'coimbatore'],
+  },
+  {
+    name: 'Varkala',
+    state: 'Kerala',
+    kind: 'beach',
+    knownFor: 'A beach under red laterite cliffs, with Janardanaswamy temple',
+    blurb:
+      'Varkala is the one Kerala beach with a cliff above it, and the whole strip of cafes and rooms sits on that ledge with steps down to Papanasam beach. The beach has a religious side too — ashes are immersed here and the Janardanaswamy temple above it is old. Currents are strong and the lifeguard flags are worth taking seriously; the north cliff is calmer than the main stretch.',
+    bestTime: 'October to March.',
+    from: ['thiruvananthapuram', 'kollam', 'kochi', 'kottayam', 'alappuzha', 'nagercoil'],
+  },
+  {
+    name: 'Kovalam',
+    state: 'Kerala',
+    kind: 'beach',
+    knownFor: 'Lighthouse beach, just south of Thiruvananthapuram',
+    blurb:
+      'Kovalam is three small coves in a row below a red-and-white lighthouse, and it is close enough to Thiruvananthapuram that people stay here and drive into the city rather than the other way round. Lighthouse beach is the busy one, Hawa and Samudra quieter. Being this close to the airport makes it the usual first and last night of a Kerala trip.',
+    bestTime: 'September to March.',
+    from: ['thiruvananthapuram', 'kollam', 'nagercoil', 'kottayam', 'alappuzha', 'tirunelveli'],
+  },
+  {
+    name: 'Bekal Fort',
+    state: 'Kerala',
+    kind: 'heritage',
+    knownFor: 'A sea fort on the Kasaragod coast',
+    blurb:
+      'Bekal is the largest fort in Kerala and sits right on the water, with an observation tower you can walk up and a beach on either side. It is the far north of the state and far closer to Mangalore than to Kochi, which is why it usually appears on a Karnataka coastal drive rather than a Kerala one. There is almost nothing else to do nearby, so pair it with Ranipuram or the Valiyaparamba backwaters.',
+    bestTime: 'October to March.',
+    from: ['kannur', 'mangalore', 'kozhikode', 'udupi', 'malappuram', 'kochi'],
+  },
+  {
+    name: 'Ponmudi',
+    state: 'Kerala',
+    kind: 'hill',
+    knownFor: 'The golden hills above Thiruvananthapuram, with twenty-two hairpins',
+    blurb:
+      'Ponmudi is the nearest hill station to Thiruvananthapuram and the climb is twenty-two hairpins through rubber and then tea, ending on grassy slopes with a short walk to the top. The upper road is narrow and the forest gate below it closes in the evening. Golden Valley on the Kallar river at the bottom of the climb is where most people stop on the way back down.',
+    bestTime: 'September to March. Misted over in heavy rain.',
+    from: ['thiruvananthapuram', 'kollam', 'kottayam', 'alappuzha', 'kochi', 'nagercoil'],
+  },
   // ── Karnataka: the coastal temple belt ────────────────────────────────────
   {
     name: 'Udupi',
@@ -162,5 +263,142 @@ export const KERALA_KARNATAKA: Destination[] = [
       'Hampi is a landscape rather than a monument — temples, bazaars and a royal enclosure scattered across kilometres of granite boulders, which is exactly why a vehicle changes the trip here. Virupaksha is still a working temple in the middle of the ruins. The river divides the site and the crossing by coracle is seasonal.',
     bestTime: 'October to February.',
     from: ['hubli', 'hospet', 'bangalore', 'hyderabad', 'belgaum', 'mangalore', 'pune'],
+  },
+  {
+    name: 'Coorg',
+    state: 'Karnataka',
+    slug: 'coorg',
+    kind: 'hill',
+    knownFor: 'Coffee estates around Madikeri, with Abbey and Iruppu falls',
+    blurb:
+      'Coorg is Kodagu district, and Madikeri is the town people mean when they say they are going there — coffee and pepper estates, Abbey falls a short drive out, Raja’s Seat for the evening, and Dubare on the river where the elephants are. Talacauvery, where the Cauvery rises, is an hour further up. Sights are spread across the district and public transport barely connects them, so the car stays with you for the whole stay.',
+    bestTime: 'October to March. Lush but wet from June to September.',
+    from: ['bangalore', 'mysore', 'mangalore', 'kozhikode', 'kannur', 'tumkur'],
+  },
+  {
+    name: 'Chikmagalur',
+    state: 'Karnataka',
+    kind: 'hill',
+    knownFor: 'The first coffee hills in India, with Mullayanagiri and Baba Budangiri',
+    blurb:
+      'Chikmagalur is where coffee was first planted in India, and the drive up Mullayanagiri — the highest point in Karnataka — is the reason most people hire a car rather than take a bus. Baba Budangiri, Hebbe falls and Kemmangundi are each a separate half-day from town, and the Hebbe stretch needs a jeep transfer the last few kilometres. It is a shorter run from Bangalore than Coorg and quieter at weekends.',
+    bestTime: 'September to February.',
+    from: ['bangalore', 'mysore', 'mangalore', 'shimoga', 'davanagere', 'hubli', 'udupi'],
+  },
+  {
+    name: 'Jog Falls',
+    state: 'Karnataka',
+    kind: 'nature',
+    knownFor: 'India’s tallest unbroken waterfall, at 253 metres',
+    blurb:
+      'Jog is four separate falls dropping off one cliff and, unlike most Indian waterfalls, it falls in a single unbroken sheet. Flow depends on releases from the Linganamakki dam upstream, so it can be thunderous in August and a trickle in March — go in or just after the monsoon. The staircase to the base is long and often closed when the rock is wet.',
+    bestTime: 'August to December.',
+    from: ['shimoga', 'hubli', 'mangalore', 'udupi', 'bangalore', 'belgaum', 'davanagere'],
+  },
+  {
+    name: 'Belur and Halebidu',
+    state: 'Karnataka',
+    slug: 'belur-halebidu',
+    kind: 'heritage',
+    tradition: 'hindu',
+    knownFor: 'Hoysala temples carved in soapstone, sixteen kilometres apart',
+    blurb:
+      'Belur’s Chennakeshava and Halebidu’s Hoysaleswara are the two finest Hoysala temples and they are sixteen kilometres apart, which makes them one trip and a genuinely awkward one without a car. Belur is still a working temple; Halebidu is a monument, and its wall friezes are the detailed ones. Both are usually combined with Shravanabelagola, and the three together are a comfortable day out of Hassan or a long one from Bangalore.',
+    bestTime: 'October to February.',
+    from: ['bangalore', 'mysore', 'mangalore', 'shimoga', 'tumkur', 'davanagere', 'udupi'],
+  },
+  {
+    name: 'Badami',
+    state: 'Karnataka',
+    kind: 'heritage',
+    knownFor: 'Chalukya cave temples cut into a red sandstone gorge',
+    blurb:
+      'Badami is four cave temples cut into the cliff above Agastya lake, and it is the oldest of the Chalukya sites — the rock-cut work here came before the free-standing temples at Pattadakal and Aihole. The caves are a climb of a few hundred steps in full sun. Badami, Aihole and Pattadakal are one circuit of about forty kilometres and nobody does them without a vehicle.',
+    bestTime: 'November to February. Avoid April and May.',
+    from: ['hubli', 'belgaum', 'bijapur', 'bellary', 'hospet', 'bangalore', 'gulbarga'],
+  },
+  {
+    name: 'Pattadakal',
+    state: 'Karnataka',
+    kind: 'heritage',
+    tradition: 'hindu',
+    knownFor: 'A UNESCO group of Chalukya temples beside the Malaprabha',
+    blurb:
+      'Pattadakal is where the Chalukyas tried both temple styles side by side — northern shikhara and southern vimana within one compound — which is why it carries the UNESCO listing rather than the larger site at Badami. It is compact and flat, so an hour covers it. Aihole, with more than a hundred temples scattered across a village, is fourteen kilometres away and belongs to the same drive.',
+    bestTime: 'November to February.',
+    from: ['hubli', 'belgaum', 'bijapur', 'bellary', 'hospet', 'bangalore', 'gulbarga'],
+  },
+  {
+    name: 'Chitradurga Fort',
+    state: 'Karnataka',
+    slug: 'chitradurga',
+    kind: 'heritage',
+    knownFor: 'A hill fort of seven walls, on the Bangalore–Hubli highway',
+    blurb:
+      'Chitradurga is a fort built into a boulder hill with seven concentric walls and nineteen gateways, and it was never taken by siege — only by Hyder Ali, and only after a long one. The climb inside is steep and takes a couple of hours to do properly. It sits directly on the Bangalore–Hubli highway, which makes it the obvious break on a long drive north rather than a destination on its own.',
+    bestTime: 'October to February. Start early; there is no shade.',
+    from: ['bangalore', 'davanagere', 'hubli', 'tumkur', 'bellary', 'shimoga', 'hospet'],
+  },
+  {
+    name: 'Bandipur',
+    state: 'Karnataka',
+    kind: 'wildlife',
+    knownFor: 'A tiger reserve on the Mysore–Ooty road',
+    blurb:
+      'Bandipur is the Karnataka half of a block of forest that runs on into Mudumalai and Wayanad, and it has as good a chance of a tiger or a leopard as anywhere in the south. Safaris are forest-department jeeps or the bus, booked at the gate for the morning and late-afternoon slots. The highway through the reserve is shut to traffic between nine at night and six in the morning, which catches out anyone planning a late drive to Ooty.',
+    bestTime: 'October to May. Gates can close in peak summer.',
+    from: ['mysore', 'bangalore', 'mangalore', 'kozhikode', 'coimbatore', 'tumkur'],
+  },
+  {
+    name: 'Nandi Hills',
+    state: 'Karnataka',
+    kind: 'hill',
+    knownFor: 'The sunrise viewpoint north of Bangalore',
+    blurb:
+      'Nandi Hills is the standard early-morning drive out of Bangalore — up before four, at the top for the cloud layer at sunrise, back in the city by mid-morning. The gate opens at six and the last few kilometres are a narrow one-way loop that jams solid at weekends. Tipu’s Drop and the Bhoga Nandeeshwara temple at the base are the other two stops.',
+    bestTime: 'All year. Weekdays, and only at sunrise.',
+    from: ['bangalore', 'tumkur', 'mysore', 'davanagere', 'bellary', 'hosur'],
+  },
+  {
+    name: 'Shivanasamudra Falls',
+    state: 'Karnataka',
+    slug: 'shivanasamudra',
+    kind: 'nature',
+    knownFor: 'The Cauvery splitting into the Gaganachukki and Bharachukki falls',
+    blurb:
+      'The Cauvery divides around an island here and comes down as two separate falls — Gaganachukki, seen from a watchtower, and Bharachukki, which you can walk down to. They are on opposite banks and the road between them is about twenty kilometres, so people often see one and assume that was all of it. Asia’s first hydroelectric station was built at this spot in 1902 and still runs.',
+    bestTime: 'August to January.',
+    from: ['bangalore', 'mysore', 'tumkur', 'hosur', 'davanagere', 'salem'],
+  },
+  {
+    name: 'Srirangapatna',
+    state: 'Karnataka',
+    kind: 'heritage',
+    knownFor: 'Tipu Sultan’s island capital, with Daria Daulat and the Gumbaz',
+    blurb:
+      'Srirangapatna is an island in the Kaveri that was Tipu Sultan’s capital, and the set pieces are spread around it — the Ranganathaswamy temple, the Daria Daulat summer palace with its painted walls, the Gumbaz where he is buried, and the breach in the fort wall where the British came through in 1799. It is just off the Bangalore–Mysore highway, so it costs almost nothing to add to that drive, and Ranganathittu bird sanctuary is a few minutes away.',
+    bestTime: 'October to February. Ranganathittu is best from June to October.',
+    from: ['mysore', 'bangalore', 'tumkur', 'mangalore', 'hosur', 'davanagere', 'shimoga'],
+  },
+  {
+    name: 'Dandeli',
+    state: 'Karnataka',
+    kind: 'nature',
+    knownFor: 'White-water rafting on the Kali, and hornbill forest',
+    blurb:
+      'Dandeli is the rafting town of the south — grade two and three rapids on the Kali below the dam, with the releases deciding whether there is any water to run at all, so confirm before you drive. The surrounding forest is one of the best places in India for hornbills and the Syntheri rock and Kavala caves are the other half-days. It is an easy run from Hubli or Belgaum and the usual booking is two nights.',
+    bestTime: 'October to May. Rafting depends on the dam release.',
+    from: ['hubli', 'belgaum', 'panaji', 'bangalore', 'shimoga', 'mangalore', 'margao'],
+  },
+  {
+    name: 'Aihole',
+    state: 'Karnataka',
+    kind: 'heritage',
+    tradition: 'hindu',
+    knownFor: 'More than a hundred early Chalukya temples across one village',
+    blurb:
+      'Aihole is where the Chalukyas worked out how to build a temple, and the results are scattered through and around a working village — the Durga temple with its apse, the Lad Khan which looks like a hall more than a shrine, and dozens of smaller ones in fields and courtyards. It is the oldest of the three Chalukya sites and the least visited. Pattadakal and Badami complete the circuit and no part of it works without a car.',
+    bestTime: 'November to February.',
+    from: ['hubli', 'belgaum', 'bijapur', 'bellary', 'hospet', 'bangalore', 'gulbarga'],
   },
 ];

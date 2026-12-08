@@ -159,4 +159,25 @@ export const UTTAR_PRADESH: Destination[] = [
     bestTime: 'October to March.',
     from: [...NCR, 'agra', 'mathura', 'jaipur', 'bharatpur', 'gwalior'],
   },
+  {
+    name: 'Shravasti',
+    state: 'Uttar Pradesh',
+    kind: 'pilgrimage',
+    tradition: 'buddhist',
+    knownFor: 'Jetavana, where the Buddha spent most of his rainy seasons',
+    blurb:
+      'Shravasti is where the Buddha passed more of his monsoon retreats than anywhere else, and the excavated Jetavana park with the Anandabodhi tree and the Gandhakuti platform is the centre of it. Saheth and Maheth are the two mounds — the monastery and the old city — a short drive apart. Sri Lankan, Thai, Burmese and Korean temples ring the site, each worth a look, and the whole thing is quiet compared with Sarnath.',
+    bestTime: 'October to March.',
+    from: [...UP_EAST, 'lucknow', 'gorakhpur', 'bareilly', 'kanpur'],
+  },
+  {
+    name: 'Dudhwa',
+    state: 'Uttar Pradesh',
+    kind: 'wildlife',
+    knownFor: 'Terai grassland with tiger, swamp deer and rhino',
+    blurb:
+      'Dudhwa is terai — tall wet grassland and sal forest along the Nepal border — and it holds the barasingha herds and a small reintroduced rhino population in a fenced enclosure at Sathiana, besides the tigers. It is far less visited than Corbett and the sightings are harder won for it. Entry is at Dudhwa and Kishanpur, which are separate gates a long way apart by road, so pick one.',
+    bestTime: 'November to May. Closed mid-June to mid-November.',
+    from: ['lucknow', 'bareilly', 'kanpur', 'moradabad', 'delhi', 'gorakhpur', 'haldwani'],
+  },
 ];

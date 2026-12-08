@@ -284,4 +284,142 @@ export const MAHARASHTRA: Destination[] = [
     bestTime: 'November to February; the gorge is at its best just after the rains.',
     from: ['aurangabad', 'jalgaon', 'pune', 'mumbai', 'nashik', 'nagpur'],
   },
+  {
+    name: 'Panchgani',
+    state: 'Maharashtra',
+    kind: 'hill',
+    knownFor: 'Table Land, the second-largest plateau in Asia',
+    blurb:
+      'Panchgani sits on the same ghat as Mahabaleshwar and is the drier, brighter of the two — Table Land is a flat volcanic plateau you walk out onto, and Sydney Point looks down on the Dhom backwaters. It is nineteen kilometres short of Mahabaleshwar, so most trips take in both and stay in whichever is cheaper that weekend. The strawberry farms along the road sell direct in season.',
+    bestTime: 'October to May. Strawberries from December to March.',
+    from: [...MUM_PUNE, 'satara', 'sangli', 'kolhapur', 'solapur'],
+  },
+  {
+    name: 'Bhandardara',
+    state: 'Maharashtra',
+    kind: 'nature',
+    knownFor: 'Arthur lake, Randha falls and the Kalsubai trek',
+    blurb:
+      'Bhandardara is a reservoir ringed by the highest hills in the state, with the Wilson dam and Randha falls below it and Kalsubai — the highest point in Maharashtra — starting from Bari village nearby. It is the monsoon and winter destination for Mumbai and Pune, and it is the best dark sky within reach of either. There is almost no town, so book a stay before you set out.',
+    bestTime: 'July to February. Fireflies in late May and June.',
+    from: [...MUM_PUNE, 'ahmednagar', 'kalyan', 'vasai-virar', 'navi-mumbai'],
+  },
+  {
+    name: 'Raigad Fort',
+    state: 'Maharashtra',
+    slug: 'raigad',
+    kind: 'heritage',
+    knownFor: 'Shivaji’s capital, and his samadhi on the hill',
+    blurb:
+      'Raigad was the capital of the Maratha empire and Shivaji was crowned and buried here, which makes it the one fort in the state that is a pilgrimage as much as a monument. The ropeway from the base saves about fourteen hundred steps and does not run in bad weather or on its maintenance days. The road in from Mahad is narrow and the last few kilometres are steep, so a smaller car is easier.',
+    bestTime: 'September to February. The ropeway shuts in heavy rain.',
+    from: [...MUM, 'pune', 'thane', 'satara', 'ratnagiri', 'kolhapur'],
+  },
+  {
+    name: 'Tadoba',
+    state: 'Maharashtra',
+    kind: 'wildlife',
+    knownFor: 'The state’s oldest tiger reserve, east of Nagpur',
+    blurb:
+      'Tadoba is the most reliable tiger reserve in Maharashtra and the easiest of the big ones to reach, on good road out of Nagpur. Moharli and Kolara are the main gates and permits are booked online by gate and slot well in advance; buffer-zone safaris are easier to get at short notice and still productive. It stays open through the summer, which is when sightings at the waterholes are best.',
+    bestTime: 'February to June. Core zones close in the monsoon.',
+    from: ['nagpur', 'chandrapur', 'amravati', 'akola', 'aurangabad', 'pune', 'mumbai'],
+  },
+  {
+    name: 'Shegaon',
+    state: 'Maharashtra',
+    kind: 'pilgrimage',
+    tradition: 'hindu',
+    knownFor: 'The Gajanan Maharaj samadhi, and Anand Sagar',
+    blurb:
+      'Shegaon is the samadhi of Gajanan Maharaj and the trust that runs it is famous for how well it runs — free lodging, a clean queue system and the Anand Sagar garden complex on the edge of town, which has become a day out in its own right. Nothing is sold inside the temple. It is in Buldhana district on the Nagpur–Bhusawal line, and the road from Akola is the usual approach.',
+    bestTime: 'October to March. Rishi Panchami in September is the biggest day.',
+    from: ['akola', 'amravati', 'jalgaon', 'aurangabad', 'nagpur', 'nashik', 'dhule'],
+  },
+  {
+    name: 'Akkalkot',
+    state: 'Maharashtra',
+    kind: 'pilgrimage',
+    tradition: 'hindu',
+    knownFor: 'The Swami Samarth Vatavruksha and Gurumandir',
+    blurb:
+      'Akkalkot is where Swami Samarth lived for over twenty years, and the pilgrimage is to two places a short distance apart — the banyan tree he sat under at Vatavruksha and the Gurumandir that holds his padukas. Thursdays are the day people come. It is close to Solapur and almost always combined with Pandharpur or Tuljapur, which are on the same road.',
+    bestTime: 'October to February. Thursdays are the crowded day.',
+    from: ['solapur', 'pune', 'latur', 'kolhapur', 'sangli', 'mumbai', 'nanded'],
+  },
+  {
+    name: 'Ganagapur',
+    state: 'Karnataka',
+    kind: 'pilgrimage',
+    tradition: 'hindu',
+    knownFor: 'A principal Dattatreya seat, on the Bhima river',
+    blurb:
+      'Ganagapur is one of the main Dattatreya shrines and the padukas here are its centre, with the sangam of the Bhima and Amarja a short distance away where pilgrims bathe first. It is across the border in Kalaburagi district but almost everyone who comes is driving from Maharashtra, usually in the same trip as Akkalkot. Thursdays and Datta Jayanti in December are when it is full.',
+    bestTime: 'October to February.',
+    from: ['gulbarga', 'solapur', 'pune', 'bijapur', 'latur', 'kolhapur', 'hyderabad'],
+  },
+  {
+    name: 'Narsobawadi',
+    state: 'Maharashtra',
+    kind: 'pilgrimage',
+    tradition: 'hindu',
+    knownFor: 'Narasimha Saraswati’s seat at the Krishna–Panchganga sangam',
+    blurb:
+      'Narsobawadi is the Dattatreya seat where Narasimha Saraswati stayed, and the shrine sits right at the confluence of the Krishna and the Panchganga — close enough to the water that it floods in a heavy monsoon and the padukas are moved. The approach is through sugarcane country from Kolhapur or Sangli. It completes the Datta circuit with Ganagapur and Audumbar.',
+    bestTime: 'October to February. The shrine can be cut off in flood.',
+    from: ['kolhapur', 'sangli', 'ichalkaranji', 'solapur', 'pune', 'satara', 'belgaum'],
+  },
+  {
+    name: 'Kaas Plateau',
+    state: 'Maharashtra',
+    slug: 'kaas',
+    kind: 'nature',
+    knownFor: 'A UNESCO plateau that flowers for about four weeks a year',
+    blurb:
+      'Kaas is a lateritic plateau above Satara that turns into sheets of wildflowers after the monsoon, and it is the single most time-sensitive trip in the state — outside that window it is bare rock. Visitor numbers are capped and entry is by a timed online booking, with vehicles parked below and a shuttle up. Walking off the marked paths is what killed parts of it, so the ropes are taken seriously now.',
+    bestTime: 'Late August to early October only. Book entry online first.',
+    from: ['satara', 'pune', 'mumbai', 'kolhapur', 'sangli', 'thane', 'solapur'],
+  },
+  {
+    name: 'Panhala',
+    state: 'Maharashtra',
+    kind: 'heritage',
+    knownFor: 'The largest fort in the Deccan, above Kolhapur',
+    blurb:
+      'Panhala is a fort you can drive into rather than climb, which is unusual in Maharashtra, and there is a small town living inside the walls. The Andhar Bavdi well, the three enormous granaries and the Teen Darwaza are the set pieces, and Pavankhind, where Baji Prabhu held the pass, is nearby. It is a short climb from Kolhapur and an easy half day on a Mahabaleshwar or Konkan trip.',
+    bestTime: 'June to February. Green and misty in the monsoon.',
+    from: ['kolhapur', 'sangli', 'ichalkaranji', 'satara', 'pune', 'belgaum', 'solapur'],
+  },
+  {
+    name: 'Igatpuri',
+    state: 'Maharashtra',
+    kind: 'hill',
+    knownFor: 'Monsoon ghats, Vipassana’s world centre and Kalsubai',
+    blurb:
+      'Igatpuri sits at the top of the Thal ghat on the Mumbai–Nashik road and it is the first properly green place either city reaches in the monsoon — waterfalls off the rock, Tringalwadi fort above and the Vipassana international academy, which is a ten-day course rather than a visit. Kalsubai and Bhandardara are on the same side. The ghat is slow and slippery in heavy rain.',
+    bestTime: 'June to October for the rain; November to February for the air.',
+    from: ['nashik', 'mumbai', 'thane', 'pune', 'kalyan', 'vasai-virar', 'navi-mumbai'],
+  },
+  {
+    name: 'Karla Caves',
+    state: 'Maharashtra',
+    slug: 'karla-caves',
+    kind: 'heritage',
+    tradition: 'buddhist',
+    knownFor: 'The largest rock-cut chaitya hall in India, above Lonavala',
+    blurb:
+      'Karla has the biggest chaitya hall of any rock-cut site in the country, with its ribbed stone roof cut to imitate timber and a lion pillar at the entrance. The Ekvira temple built against the cave front is a working shrine and busier than the cave. It is a flight of steps up from the Mumbai–Pune expressway near Lonavala, and Bhaja and Bedse are on the same ridge.',
+    bestTime: 'June to February.',
+    from: [...MUM_PUNE, 'kalyan', 'navi-mumbai', 'satara', 'nashik'],
+  },
+  {
+    name: 'Chikhaldara',
+    state: 'Maharashtra',
+    kind: 'hill',
+    knownFor: 'The only hill station in Vidarbha, above Melghat',
+    blurb:
+      'Chikhaldara is a plateau above the Melghat tiger reserve and the only hill station in Vidarbha, which is why Nagpur and Amravati drive up in May when the plains are unbearable. The viewpoints look straight down into the Gavilgad valley and the fort there is worth the walk. Melghat safaris are booked separately at Semadoh and are a different day from the hill station itself.',
+    bestTime: 'October to June. Coffee grows here, unusually for the state.',
+    from: ['amravati', 'nagpur', 'akola', 'jalgaon', 'aurangabad', 'chandrapur', 'nanded'],
+  },
 ];
