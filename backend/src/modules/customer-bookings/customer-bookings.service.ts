@@ -120,6 +120,97 @@ export class CustomerBookingsService implements OnModuleInit {
     }
   }
 
+  /** The live statuses — a booking in one of these still owns its vehicle. */
+  private static readonly HOLDS_VEHICLE: CustomerBookingStatus[] = [
+    CustomerBookingStatus.OPEN,
+    CustomerBookingStatus.CONFIRMED,
+    CustomerBookingStatus.ONGOING,
+  ];
+
+  /** "19 Dec 2026, 08:00" in IST, for an error a vendor has to act on. */
+  private istLabel(d: Date): string {
+    return new Date(d.getTime() + CustomerBookingsService.IST_OFFSET)
+      .toUTCString()
+      .replace(/^\w{3}, (\d{2}) (\w{3}) (\d{4}) (\d{2}:\d{2}):\d{2} GMT$/, '$1 $2 $3, $4');
+  }
+
+  /**
+   * One cab, one driver, one job at a time.
+   *
+   * A vendor was able to offer the same car — or the same person — on two
+   * bookings that run at the same hour, and nothing noticed until two customers
+   * were waiting on the same morning. This is the choke point for that: it runs
+   * when the vehicle and driver are CHOSEN (on accept), not when the booking is
+   * finally awarded, because by then the promise has already been made.
+   *
+   * Blocking here is also what keeps the later steps honest. Two live offers
+   * carrying the same car can no longer exist, so the customer's pick and the
+   * admin's assign cannot produce a clash on their own.
+   *
+   * Scoped to this vendor's own bookings on purpose: a driver's number may sit
+   * in exactly one garage platform-wide (see `assertPhoneNotDuplicate`), so
+   * their work is all here. A RELEASED offer is ignored — that vendor has been
+   * passed over and owes the slot to nobody.
+   */
+  private async assertNoDoubleBooking(
+    driverId: string,
+    booking: any,
+    selection?: { vehicleNumber?: string; driverPhone?: string },
+  ): Promise<void> {
+    const reg = (selection?.vehicleNumber || '').trim().toUpperCase();
+    const phone = this.phoneLast10(selection?.driverPhone || '');
+    if (!reg && !phone) return; // nothing named, nothing to double-book
+
+    const want = this.bookingWindow(booking);
+    if (!want) return; // undated: no window to judge, so never block on it
+
+    const dId = new Types.ObjectId(driverId);
+    const live = { $ne: 'released' };
+    const or: any[] = [];
+    if (reg) {
+      or.push({ offers: { $elemMatch: { driverId: dId, status: live, vehicleNumber: reg } } });
+      or.push({ selectedDriverId: dId, 'driverSnapshot.vehicleNumber': reg });
+    }
+    if (phone) {
+      or.push({ offers: { $elemMatch: { driverId: dId, status: live, assignedDriverPhone: phone } } });
+      or.push({ selectedDriverId: dId, assignedDriverPhone: phone });
+    }
+
+    // Narrow by date before loading anything: a window never reaches further
+    // than a long round trip, so a fortnight either side is a generous bound.
+    const PAD = 14 * 24 * 60 * 60 * 1000;
+    const others = await this.bookingModel
+      .find({
+        _id: { $ne: booking._id },
+        status: { $in: CustomerBookingsService.HOLDS_VEHICLE },
+        travelDate: { $gte: new Date(want.start.getTime() - PAD), $lte: new Date(want.end.getTime() + PAD) },
+        $or: or,
+      })
+      .select('bookingId travelDate travelTime tripEndDate tripEndTime durationHours offers driverSnapshot assignedDriverPhone')
+      .lean();
+
+    for (const o of others) {
+      const has = this.bookingWindow(o);
+      // Touching ends do not clash: a package that finishes at 12:00 leaves the
+      // car free for a job that starts at 12:00.
+      if (!has || has.end <= want.start || has.start >= want.end) continue;
+
+      const sameCab =
+        !!reg &&
+        (((o as any).driverSnapshot?.vehicleNumber || '').toUpperCase() === reg ||
+          ((o as any).offers || []).some(
+            (x: any) => x.driverId?.toString() === driverId && x.status !== 'released' && (x.vehicleNumber || '').toUpperCase() === reg,
+          ));
+      const what = sameCab ? `Vehicle ${reg}` : 'This driver';
+      throw new BadRequestException({
+        message:
+          `${what} is already booked on ${(o as any).bookingId} from ${this.istLabel(has.start)} to ${this.istLabel(has.end)}. ` +
+          'Pick a different vehicle or driver for this trip.',
+        errors: { code: 'DRIVER_VEHICLE_BUSY', conflictBookingId: (o as any).bookingId, conflict: sameCab ? 'vehicle' : 'driver' },
+      });
+    }
+  }
+
   // ─── Advance payment (customer pays 10% / 100% to the platform) ─────────────
 
   /** Build the Razorpay client from the admin-set keys (env fallback). */
@@ -1206,12 +1297,27 @@ export class CustomerBookingsService implements OnModuleInit {
    * "17:30"). Combine them into a real instant; null if unparseable.
    */
   private pickupInstant(booking: any): Date | null {
-    if (!booking?.travelDate) return null;
-    const d = new Date(booking.travelDate);
+    return this.istInstant(booking?.travelDate, booking?.travelTime);
+  }
+
+  private static readonly IST_OFFSET = 5.5 * 60 * 60 * 1000;
+
+  /**
+   * Combine a stored UTC-midnight date with a free-form IST time string into a
+   * real instant. `defH`/`defM` are the wall-clock time to assume when the
+   * string is missing or unparseable — 00:00 for the start of a day, 23:59 for
+   * its end.
+   *
+   * Pulled out of `pickupInstant` so the booking-window code below can do the
+   * same thing to `tripEndDate`/`tripEndTime`.
+   */
+  private istInstant(date: any, time?: string, defH = 0, defM = 0): Date | null {
+    if (!date) return null;
+    const d = new Date(date);
     if (isNaN(d.getTime())) return null;
-    let hours = 0;
-    let mins = 0;
-    const m = /^(\d{1,2}):(\d{2})\s*(AM|PM)?/i.exec((booking.travelTime || '').trim());
+    let hours = defH;
+    let mins = defM;
+    const m = /^(\d{1,2}):(\d{2})\s*(AM|PM)?/i.exec((time || '').trim());
     if (m) {
       hours = parseInt(m[1], 10) % 24;
       mins = parseInt(m[2], 10);
@@ -1219,9 +1325,56 @@ export class CustomerBookingsService implements OnModuleInit {
       if (ap === 'PM' && hours < 12) hours += 12;
       if (ap === 'AM' && hours === 12) hours = 0;
     }
-    const IST_OFFSET = 5.5 * 60 * 60 * 1000;
     const istWall = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), hours, mins);
-    return new Date(istWall - IST_OFFSET);
+    return new Date(istWall - CustomerBookingsService.IST_OFFSET);
+  }
+
+  /**
+   * The slot a booking takes OUT of a vehicle's (and its driver's) day.
+   *
+   * A cab cannot be in two places at once, so before a vendor offers one we ask
+   * what else it is already promised to. That needs a window, and a booking
+   * does not always carry one — only Round Trip and Hire-a-Driver are given a
+   * `tripEndDate` by the apps. Three shapes, deliberately:
+   *
+   *   multi-day  `tripEndDate` falls on a later day than `travelDate`: the
+   *              whole span, first day 00:00 to last day 23:59. A car away in
+   *              Mumbai for three days is not available on the middle one.
+   *   hourly     same day and `durationHours` is set (Local, same-day Hire):
+   *              exactly that many hours from pickup, so a 4-hour package at
+   *              08:00 still leaves the evening free.
+   *   whole day  everything else, which in practice is One Way. There is no
+   *              end time to work from and an outstation drop is not a
+   *              two-hour errand, so the day is treated as spent.
+   *
+   * All of it in IST wall-clock, because that is what the stored strings mean.
+   * `null` when the booking has no usable date — an undated booking cannot
+   * clash with anything and must not block a vendor.
+   */
+  private bookingWindow(b: any): { start: Date; end: Date } | null {
+    const dayStart = this.istInstant(b?.travelDate, '', 0, 0);
+    if (!dayStart) return null;
+    const dayEnd = this.istInstant(b?.travelDate, '', 23, 59);
+
+    const end = this.istInstant(b?.tripEndDate, b?.tripEndTime, 23, 59);
+    // A later calendar day — compare the stored UTC-midnight dates, not the
+    // instants, so a 23:59 end does not read as "the next day".
+    if (end && b?.tripEndDate) {
+      const a = new Date(b.travelDate);
+      const z = new Date(b.tripEndDate);
+      const laterDay =
+        Date.UTC(z.getUTCFullYear(), z.getUTCMonth(), z.getUTCDate()) >
+        Date.UTC(a.getUTCFullYear(), a.getUTCMonth(), a.getUTCDate());
+      if (laterDay) return { start: dayStart, end };
+    }
+
+    const hours = Math.max(0, Number(b?.durationHours) || 0);
+    if (hours > 0) {
+      const start = this.pickupInstant(b) || dayStart;
+      return { start, end: new Date(start.getTime() + hours * 60 * 60 * 1000) };
+    }
+
+    return { start: dayStart, end: dayEnd || dayStart };
   }
 
   /**
@@ -1890,6 +2043,8 @@ export class CustomerBookingsService implements OnModuleInit {
 
     // The chosen vehicle & driver must be admin-approved in this driver's garage.
     await this.assertApprovedSelection(driverId, selection);
+    // ...and must not already be out on another trip at the same hours.
+    await this.assertNoDoubleBooking(driverId, booking, selection);
 
     const dId = new Types.ObjectId(driverId);
     const fare = booking.estimatedFare || 0;
