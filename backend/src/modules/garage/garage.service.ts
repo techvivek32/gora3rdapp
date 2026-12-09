@@ -35,18 +35,26 @@ export class GarageService {
   }
 
   /**
-   * You can't add your OWN number as a driver — it's the same account whether
-   * you're in customer or driver mode, and you can't assign a trip to yourself.
+   * Your OWN number IS allowed in your driver list.
+   *
+   * This used to be refused ("You can't add your own number as a driver"), on
+   * the reasoning that it is one account in customer and driver mode alike. But
+   * a garage driver row does not grant anyone an account or a login — it only
+   * names WHO PHYSICALLY DRIVES, which is stamped onto the booking as
+   * `driverSnapshot.phone`. The single-car owner-driver is the most common
+   * operator on the platform, and refusing their own number left them unable to
+   * accept anything: the accept sheet requires a driver to be chosen and that
+   * dropdown is fed from this list, so they had to invent an employee.
+   *
+   * Nothing settles between an owner and their own garage driver, so there is no
+   * money loop to guard against: the booking's commission + GST leave the
+   * accepting account's wallet to the platform either way.
+   *
+   * The separate rule in `requirements.assignDriver` — "You cannot assign a
+   * booking to yourself" — is NOT this rule and must stay. That one hands the
+   * job to another ACCOUNT, which then owes the owner commission; assigning it
+   * to yourself really would be money moving from you to you.
    */
-  private async assertNotOwnNumber(userId: string, phone?: string): Promise<void> {
-    const last10 = (phone || '').replace(/\D/g, '').slice(-10);
-    if (last10.length !== 10) return;
-    const me: any = await this.userModel.findById(userId).select('mobile').lean();
-    const myLast10 = (me?.mobile || '').replace(/\D/g, '').slice(-10);
-    if (myLast10 && myLast10 === last10) {
-      throw new BadRequestException("You can't add your own number as a driver.");
-    }
-  }
 
   /**
    * Prevent the same phone number being saved twice in one account's driver list.
@@ -278,8 +286,7 @@ export class GarageService {
 
   async createDriver(userId: string, dto: CreateGarageDriverDto) {
     this.assertValidPhone(dto.phone);
-    // ...not your own number, and not one this account already saved.
-    await this.assertNotOwnNumber(userId, dto.phone);
+    // Your own number is fine (owner-driver); it just can't already be saved.
     await this.assertPhoneNotDuplicate(userId, dto.phone);
     // One Aadhaar / one licence = one driver, platform-wide.
     await this.assertDocNumberNotDuplicate(userId, 'aadharNumber', dto.aadharNumber);
@@ -302,7 +309,6 @@ export class GarageService {
     // Re-validate whenever the phone is being set/changed.
     if (dto.phone !== undefined && dto.phone !== driver.phone) {
       this.assertValidPhone(dto.phone);
-      await this.assertNotOwnNumber(userId, dto.phone);
       await this.assertPhoneNotDuplicate(userId, dto.phone, id);
     }
     if (dto.aadharNumber !== undefined && dto.aadharNumber !== driver.aadharNumber) {
