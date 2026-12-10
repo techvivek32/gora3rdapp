@@ -115,6 +115,12 @@ export async function coreEntries(): Promise<SitemapEntry[]> {
     // Char Dham search is a ten-day hire — and there are twelve of them, so
     // they cost nothing to advertise at the top.
     ...DESTINATION_SETS.map((s) => ({ loc: abs(`/destinations/${s.id}`), priority: 0.9 })),
+    // The two indexes above the city and state pages. They are listed high
+    // because they are the only pages linking to every city and every state,
+    // so a crawler that takes them first discovers the rest without having to
+    // trust the long files below.
+    { loc: abs('/taxi'), priority: 0.8 },
+    { loc: abs('/cab-service'), priority: 0.8 },
     { loc: abs('/cabs'), priority: 0.7 },
     { loc: abs('/pool'), priority: 0.6 },
     { loc: abs('/support'), priority: 0.3 },

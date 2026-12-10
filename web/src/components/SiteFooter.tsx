@@ -64,6 +64,10 @@ export function SiteFooter() {
             <li><Link href="/book/hire_driver" className={link}>Hire a Driver</Link></li>
             <li><Link href="/pool" className={link}>Car Pool</Link></li>
             <li><Link href="/destinations" className={link}>Places to Visit</Link></li>
+            {/* Sitewide, so the city and state indexes are one link from every
+                page on the site rather than only from the sitemap. */}
+            <li><Link href="/taxi" className={link}>Cabs by City</Link></li>
+            <li><Link href="/cab-service" className={link}>Cabs by State</Link></li>
           </ul>
         </div>
 

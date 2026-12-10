@@ -237,12 +237,16 @@ export default async function CityPage({ params }: { params: Promise<Params> }) 
       '@type': 'BreadcrumbList',
       itemListElement: [
         { '@type': 'ListItem', position: 1, name: 'Home', item: abs('/') },
+        // The city index, then the state. That is this page's URL parent and
+        // also the route a visitor takes to reach it: the footer links the
+        // index, the index groups by state, the state lists the city.
+        { '@type': 'ListItem', position: 2, name: 'Cabs by city', item: abs('/taxi') },
         ...(city.state
-          ? [{ '@type': 'ListItem', position: 2, name: `${city.state} cabs`, item: abs(statePath(stateSlug)) }]
+          ? [{ '@type': 'ListItem', position: 3, name: `${city.state} cabs`, item: abs(statePath(stateSlug)) }]
           : []),
         {
           '@type': 'ListItem',
-          position: city.state ? 3 : 2,
+          position: city.state ? 4 : 3,
           name: asPlace ? `Cab to ${asPlace.name}` : `Cabs in ${city.name}`,
           item: url,
         },
@@ -319,6 +323,8 @@ export default async function CityPage({ params }: { params: Promise<Params> }) 
       <section className="mx-auto max-w-5xl px-4 pb-10 pt-12 sm:pt-16">
         <nav aria-label="Breadcrumb" className="mb-4 text-sm text-muted">
           <Link href="/" className="hover:text-ink">Home</Link>
+          <span className="px-2">/</span>
+          <Link href="/taxi" className="hover:text-ink">Cabs by city</Link>
           {city.state && (
             <>
               <span className="px-2">/</span>

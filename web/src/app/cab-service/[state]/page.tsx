@@ -125,7 +125,12 @@ export default async function StatePage({ params }: { params: Promise<Params> })
       '@type': 'BreadcrumbList',
       itemListElement: [
         { '@type': 'ListItem', position: 1, name: 'Home', item: abs('/') },
-        { '@type': 'ListItem', position: 2, name: `${state.name} cabs`, item: url },
+        // The state index is this page's parent both in the URL and in the way
+        // a visitor actually arrives here, so it belongs in the chain. It also
+        // means every one of these pages links the hub rather than only the
+        // sitemap doing it.
+        { '@type': 'ListItem', position: 2, name: 'Cabs by state', item: abs('/cab-service') },
+        { '@type': 'ListItem', position: 3, name: `${state.name} cabs`, item: url },
       ],
     },
     {
@@ -154,6 +159,8 @@ export default async function StatePage({ params }: { params: Promise<Params> })
       <section className="mx-auto max-w-5xl px-4 pb-10 pt-12 sm:pt-16">
         <nav aria-label="Breadcrumb" className="mb-4 text-sm text-muted">
           <Link href="/" className="hover:text-ink">Home</Link>
+          <span className="px-2">/</span>
+          <Link href="/cab-service" className="hover:text-ink">Cabs by state</Link>
           <span className="px-2">/</span>
           <span className="text-ink">{state.name}</span>
         </nav>
