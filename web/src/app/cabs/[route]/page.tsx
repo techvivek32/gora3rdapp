@@ -84,10 +84,18 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   // Longest first. "Thiruvananthapuram to Visakhapatnam" leaves no room for
   // the qualifier, and a title cut off mid-phrase reads worse than a short
   // one that says the same thing.
+  //
+  // The qualifier is "taxi fare" and "distance" because that is what people
+  // actually type. Search Console has these pages surfacing for "dimapur to
+  // kohima taxi fare" and "korba to ayodhya distance" while the title offered
+  // neither word — it said "One Way & Round Trip", which nobody searches for.
+  // The distance leads the longest variant: a result that already answers
+  // "how far is it" earns the click over one that only promises a form.
   const title = pickTitle([
-    `${from.name} to ${to.name} Cab — One Way & Round Trip`,
-    `${from.name} to ${to.name} Cab — Taxi Booking`,
-    `${from.name} to ${to.name} Cab Booking`,
+    ...(km ? [`${from.name} to ${to.name} Taxi Fare & Distance — ${km}`] : []),
+    `${from.name} to ${to.name} Taxi Fare & Distance`,
+    `${from.name} to ${to.name} Taxi Fare`,
+    `${from.name} to ${to.name} Cab`,
   ]);
 
   /**
@@ -116,9 +124,15 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   const description = clampDescription(
     hook
       ? `${from.name} to ${to.name} cab${km ? `, ${km}${time ? ` in about ${time}` : ''}` : ''}. ${hook}`
-      : `Book a ${from.name} to ${to.name} cab at a fixed per-kilometre fare.` +
-          (km ? ` About ${km}${time ? `, ${time} by road` : ''}.` : '') +
-          ' Choose a hatchback, sedan or SUV. Verified drivers, no hidden charges, free cancellation before pickup.',
+      : // The distance goes first, not third. A snippet that opens with the
+        // number answers the "how far" query in the result itself, and the
+        // old opener spent its first sixty characters on a sentence that read
+        // the same on every one of these pages before reaching anything a
+        // searcher asked for.
+        (km
+          ? `${from.name} to ${to.name} is ${km}${time ? `, about ${time}` : ''} by road. Taxi fare is fixed per kilometre`
+          : `Book a ${from.name} to ${to.name} taxi at a fixed per-kilometre fare`) +
+        ' — hatchback, sedan or SUV. Verified drivers, no hidden charges.',
   );
   const url = abs(routePath(from.slug, to.slug));
 

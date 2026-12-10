@@ -319,8 +319,13 @@ export async function getRouteFacts(from: SeoCity, to: SeoCity): Promise<RouteFa
 /** "5h 45m" from seconds, or '' when the time is unknown. */
 export function humanDuration(seconds: number): string {
   if (!seconds || seconds < 60) return '';
-  const h = Math.floor(seconds / 3600);
-  const m = Math.round((seconds % 3600) / 60);
+  // Round to whole minutes BEFORE splitting off the hours. Rounding the
+  // remainder separately gives "37h 60m" for anything from 37h 59m 30s up,
+  // which is how Shahjahanpur to Chennai described itself in its own search
+  // snippet — and "60m" for a 59m 40s trip.
+  const totalMinutes = Math.round(seconds / 60);
+  const h = Math.floor(totalMinutes / 60);
+  const m = totalMinutes % 60;
   if (!h) return `${m}m`;
   return m ? `${h}h ${m}m` : `${h}h`;
 }
