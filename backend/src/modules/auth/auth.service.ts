@@ -41,7 +41,31 @@ export class AuthService {
     private smsService: SmsService,
   ) {}
 
+  /**
+   * The number set aside for app-store review, if one is configured.
+   *
+   * Compared on the last ten digits, the same way `mobileVariants` resolves an
+   * account, so +91/91/0 prefixes all land on the same answer.
+   */
+  private isDemoMobile(mobile: string): boolean {
+    const demo = `${this.configService.get<string>('sms.demoMobile') ?? ''}`.replace(/\D/g, '').slice(-10);
+    if (demo.length !== 10) return false;
+    return `${mobile ?? ''}`.replace(/\D/g, '').slice(-10) === demo;
+  }
+
+  /** That number paired with its fixed code — the only way past a real OTP in production. */
+  private isDemoLogin(mobile: string, otp: string): boolean {
+    const code = `${this.configService.get<string>('sms.demoOtp') ?? ''}`.trim();
+    return code.length > 0 && otp === code && this.isDemoMobile(mobile);
+  }
+
   private async generateAndSendOtp(mobile: string) {
+    // The review account is never texted. Its code is fixed and checked in
+    // verifyOtp, and a number of this shape is a real, reachable Indian mobile
+    // that belongs to somebody — sending them a message every time a reviewer
+    // taps "Send OTP" would be texting a stranger who never asked for it.
+    if (this.isDemoMobile(mobile)) return;
+
     const otp = randomInt(100000, 1000000).toString();
     const otpHash = await bcrypt.hash(otp, 10);
     const expiresAt = new Date(Date.now() + OTP_TTL_MS);
@@ -180,6 +204,11 @@ export class AuthService {
   }
 
   private async verifyOtp(mobile: string, otp: string) {
+    // The app-store review account, and only it. This one DOES apply in
+    // production — a reviewer logs into the live app — which is why it is
+    // pinned to a single configured number rather than to any number.
+    if (this.isDemoLogin(mobile, otp)) return;
+
     // TESTING ONLY: a configured bypass code is accepted for any number — but
     // NEVER in production (in prod it was a full auth bypass / account takeover).
     const bypass = this.configService.get<string>('sms.bypassOtp');

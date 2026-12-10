@@ -15,6 +15,17 @@ export default registerAs('sms', () => ({
   // TESTING ONLY: when set, this code is accepted as a valid OTP for any number.
   // Leave blank in production.
   bypassOtp: process.env.SMS_BYPASS_OTP || '',
+  // The one account set aside for Play Console / App Store review.
+  //
+  // That reviewer needs a login that works on the live app, which `bypassOtp`
+  // above deliberately cannot give them: it matches ANY number, so it is
+  // ignored in production. This pair is scoped to a single number instead —
+  // that number accepts `demoOtp` in place of a texted code, and is never sent
+  // an SMS. Because it is narrow, it stays active in production.
+  //
+  // Blank either value to switch the review login off without a deploy.
+  demoMobile: process.env.DEMO_LOGIN_MOBILE || '',
+  demoOtp: process.env.DEMO_LOGIN_OTP || '',
   // {#numeric#} (or {#otp#}) is replaced with the generated code.
   messageTemplate:
     process.env.SMS_MESSAGE_TEMPLATE ||
