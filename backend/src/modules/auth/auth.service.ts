@@ -557,10 +557,32 @@ export class AuthService {
   }
 
   /**
+   * A staff account must never be switched into an app role.
+   *
+   * `changeRole` below already refuses to switch anyone INTO admin — but until
+   * this guard existed nothing stopped an admin switching OUT. `role` is a
+   * single field, so one tap on "Change Role" in the app overwrote it, and on
+   * 11 Dec 2026 that left the live server with zero admin and zero super_admin
+   * accounts and nobody able to open the panel. The role had to be restored
+   * directly in the database.
+   *
+   * Staff who also use the app need a separate account with its own number.
+   */
+  private assertNotStaffRole(role: UserRole) {
+    const staff: UserRole[] = [UserRole.ADMIN, UserRole.SUPER_ADMIN, UserRole.FRANCHISE];
+    if (staff.includes(role)) {
+      throw new BadRequestException(
+        'This is a staff account and cannot be switched to an app role. Use a separate account for the app.',
+      );
+    }
+  }
+
+  /**
    * Switch the logged-in user between app-user roles (Customer / Driver /
    * Travel Agency / Fleet Owner) — "Profile → Change Role". Never allows admin/
-   * super_admin/franchise. Re-issues tokens (role lives in the JWT) so the new
-   * mode takes effect immediately, and rotates the single-device session.
+   * super_admin/franchise, in either direction. Re-issues tokens (role lives in
+   * the JWT) so the new mode takes effect immediately, and rotates the
+   * single-device session.
    */
   async changeRole(userId: string, role: string) {
     const allowed = [
@@ -575,6 +597,7 @@ export class AuthService {
     const user = await this.userModel.findById(userId);
     if (!user) throw new NotFoundException('User not found');
     if (user.isBlocked) throw new UnauthorizedException('Account has been blocked');
+    this.assertNotStaffRole(user.role);
 
     // Opportunistic backfill: if the account currently holds a driver-family role
     // it has clearly been a driver, so mark it driver-onboarded (covers legacy
@@ -616,6 +639,7 @@ export class AuthService {
     const user = await this.userModel.findById(userId);
     if (!user) throw new NotFoundException('User not found');
     if (user.isBlocked) throw new UnauthorizedException('Account has been blocked');
+    this.assertNotStaffRole(user.role);
 
     // Keep driver capability if they've been a driver (so switching back is direct).
     if (this.isDriverRole(user.role)) user.driverOnboarded = true;
@@ -654,6 +678,7 @@ export class AuthService {
     const user = await this.userModel.findById(userId);
     if (!user) throw new NotFoundException('User not found');
     if (user.isBlocked) throw new UnauthorizedException('Account has been blocked');
+    this.assertNotStaffRole(user.role);
 
     // Only driver-family roles are valid targets here; default to plain driver.
     const target = this.isDriverRole(dto.role as UserRole) ? (dto.role as UserRole) : UserRole.DRIVER;
