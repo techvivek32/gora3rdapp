@@ -29,8 +29,19 @@ class _CabConfirmPageState extends State<CabConfirmPage> {
   bool _busy = false;
   bool _tcOpen = false;
 
-  // Advance payment: 0 = book now / pay later, 10 = 10% advance, 100 = full.
-  int _payPercent = 0;
+  // Advance payment: 10 = 10% advance, 100 = full. There is no "pay later"
+  // option any more — the "Book at ₹0" chip is gone, so a booking goes out with
+  // either 10% or 100% paid. Starts on 10 because nothing is preselected
+  // otherwise and the old default of 0 would quietly post a free booking.
+  int _payPercent = 10;
+
+  /// What the customer is actually paying up front.
+  ///
+  /// Zero only when there is nothing to take a percentage OF: an "On request"
+  /// fare, or the edit flow where the button is SAVE rather than Pay Now. That
+  /// is exactly the condition under which the options row is hidden
+  /// (`showOptions`), so the two can never disagree.
+  int get _effectivePercent => (_fare > 0 && !_isEdit) ? _payPercent : 0;
   /// Customer wallet balance in ₹, or null while unknown. See _loadWalletBalance.
   int? _walletBalance;
   Razorpay? _razorpay;
@@ -167,7 +178,9 @@ class _CabConfirmPageState extends State<CabConfirmPage> {
 
   // Fare-breakdown sheet opened from the "Total Fare (i)" row.
   void _showFareBreakdown() {
-    final advance = _advanceRupees(_payPercent);
+    // Effective, not the raw chip: in the edit flow nothing is being paid, so
+    // the breakdown must not claim a 10% advance that is never taken.
+    final advance = _advanceRupees(_effectivePercent);
     final payToDriver = (_fare - advance).clamp(0, _fare);
     showModalBottomSheet(
       context: context,
@@ -327,7 +340,7 @@ class _CabConfirmPageState extends State<CabConfirmPage> {
       'tripType': (t['subType'] ?? 'One Way').toString(),
       'dateTime': [if (date.isNotEmpty) _prettyDate(date), if (time.isNotEmpty) time].join(' | '),
       'carType': (_cat['name'] ?? 'Cab').toString(),
-      'amountPaid': _payPercent == 0 ? 0 : _advanceRupees(_payPercent),
+      'amountPaid': _advanceRupees(_effectivePercent),
       'inclusions': _inclusions.isNotEmpty ? _inclusions : const ['Fuel Charges', 'Driver Allowance'],
       'exclusions': exclusions,
       'terms': _effectiveTerms,
@@ -340,8 +353,9 @@ class _CabConfirmPageState extends State<CabConfirmPage> {
     setState(() => _busy = true);
     final id = _pendingBookingId ?? await _createBooking();
     if (id == null) { if (mounted) setState(() => _busy = false); return; }
-    if (_payPercent == 0) {
-      // Pay later: the booking is committed right away — nothing is pending payment.
+    if (_effectivePercent == 0) {
+      // No advance to take — an "On request" fare or a SAVE. The booking is
+      // committed right away; nothing is left pending payment.
       _pendingBookingId = null;
       _goToBooking(id, 'Booking confirmed — waiting for a driver to accept');
       return;
@@ -839,7 +853,7 @@ class _CabConfirmPageState extends State<CabConfirmPage> {
 
   // ── Bottom: Total Fare row on top, then options + Pay Now below ─────────────
   Widget _bottomBar() {
-    final due = _payPercent == 0 ? 0 : _advanceRupees(_payPercent);
+    final due = _advanceRupees(_effectivePercent);
     final showOptions = !_isEdit && _fare > 0;
     return Container(
       decoration: BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: AppColors.border))),
@@ -864,14 +878,12 @@ class _CabConfirmPageState extends State<CabConfirmPage> {
               ),
             ),
             Divider(height: 1, color: AppColors.border),
-            // Options (Book at ₹0 / Pay 10% / Pay 100%) + the Pay Now button.
+            // Options (Pay 10% / Pay 100%) + the Pay Now button.
             Padding(
               padding: EdgeInsets.fromLTRB(10.w, 10.h, 10.w, 10.h),
               child: Row(
                 children: [
                   if (showOptions) ...[
-                    Expanded(flex: 3, child: _payChip(0, 'Book at ₹0', 'Pay later')),
-                    SizedBox(width: 6.w),
                     Expanded(flex: 3, child: _payChip(10, 'Pay 10%', '₹${_advanceRupees(10)} now')),
                     SizedBox(width: 6.w),
                     Expanded(flex: 3, child: _payChip(100, 'Pay 100%', '₹$_fare')),
@@ -891,10 +903,10 @@ class _CabConfirmPageState extends State<CabConfirmPage> {
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
                                   Text(
-                                    _isEdit ? 'SAVE' : (_payPercent == 0 ? 'CONFIRM' : 'Pay Now'),
+                                    _isEdit ? 'SAVE' : (_effectivePercent == 0 ? 'CONFIRM' : 'Pay Now'),
                                     style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w800, letterSpacing: 0.3, fontFamily: 'Poppins'),
                                   ),
-                                  if (showOptions && _payPercent != 0)
+                                  if (showOptions && _effectivePercent != 0)
                                     Text('₹$due', style: TextStyle(fontSize: 11.5.sp, fontWeight: FontWeight.w700, fontFamily: 'Poppins')),
                                 ],
                               ),
@@ -910,7 +922,7 @@ class _CabConfirmPageState extends State<CabConfirmPage> {
     );
   }
 
-  /// One advance-payment option card (Book at ₹0 / Pay 10% / Pay 100%).
+  /// One advance-payment option card (Pay 10% / Pay 100%).
   Widget _payChip(int percent, String title, String sub) {
     final sel = _payPercent == percent;
     return GestureDetector(
