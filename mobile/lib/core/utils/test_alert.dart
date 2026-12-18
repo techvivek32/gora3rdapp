@@ -88,13 +88,10 @@ Future<void> _fire(Map<String, dynamic> data) async {
     return;
   }
 
-  final alerts = await alertsEnabled();
-  debugPrint('[test-alert] alertsEnabled = $alerts');
-  if (!alerts) {
-    debugPrint('[test-alert] STOP: alerts are off, so a real push would be '
-        'silent and show no card. Turn Alerts on from the home screen.');
-    return;
-  }
+  // Reported, not checked: alerts cannot be switched off any more, so this
+  // can no longer be the reason a test alert stays quiet. Printing it keeps
+  // the trace honest if that ever changes again.
+  debugPrint('[test-alert] alertsEnabled = ${await alertsEnabled()}');
 
   final key = '${data['requirementId'] ?? data['bookingId'] ?? ''}';
   final dup = await AlertGate.isDuplicate(key);

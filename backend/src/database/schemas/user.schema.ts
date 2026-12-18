@@ -107,9 +107,19 @@ export class User {
   @Prop({ type: [String], default: [] })
   fcmTokens: string[];
 
-  // Off by default — booking alerts (ring + pop-up) are opt-in. The user turns
-  // them on from the home screen; only then does the server push new bookings.
-  @Prop({ default: false })
+  // ON by default. This was `false` while the app carried an "Alerts" switch,
+  // and the result on production was 6,550 of 8,021 accounts opted out —
+  // 2,981 of them holding a live device token and receiving no booking push at
+  // all. Almost none of that was a choice; the default simply never got
+  // changed. The switch is gone from the app, so a new account now starts
+  // reachable, which is the only state a partner account is useful in.
+  //
+  // The field stays rather than being deleted: it is the server-side lever for
+  // silencing one account, it is still what `alertAudience` filters on, and
+  // it is NOT read for admin broadcasts (see notifications.service.ts).
+  // Partners narrow what they hear about with alertVehicleTypes /
+  // alertTripTypes below, not by switching alerts off.
+  @Prop({ default: true })
   notificationsEnabled: boolean;
 
   // Alert filters: only notify this user for requirements matching these vehicle

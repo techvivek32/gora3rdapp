@@ -206,6 +206,12 @@ export class NotificationsService implements OnModuleInit {
         notificationsEnabled: true,
         isActive: true,
         isBlocked: false,
+        // Partners only — a new requirement is work being offered, which a
+        // customer has no use for. There was no role filter here at all; it
+        // was masked by `notificationsEnabled` defaulting to false, so
+        // customers were excluded by accident. With the default now true,
+        // every customer would be pushed every driver booking without this.
+        role: { $in: [UserRole.DRIVER, UserRole.TRAVEL_AGENCY, UserRole.FLEET_OWNER] },
         _id: { $ne: requirement.postedBy },
         fcmTokens: { $exists: true, $ne: [] },
       })
@@ -379,7 +385,17 @@ export class NotificationsService implements OnModuleInit {
   async notifyNewVehicle(vehicle: any) {
     try {
       const cities = [vehicle.currentCity, vehicle.destinationCity].filter(Boolean);
-      const candidates = await this.alertAudience({ cities, excludeUserId: vehicle.postedBy });
+      // Partners only. An available car is of no use to a customer, who is
+      // here to book a ride, not to pick up someone else's empty vehicle.
+      // This went unnoticed while `notificationsEnabled` defaulted to false —
+      // customers were opted out by accident rather than on purpose. Now that
+      // it defaults to true, leaving the roles open would start pushing
+      // partner supply alerts at every customer on the platform.
+      const candidates = await this.alertAudience({
+        cities,
+        excludeUserId: vehicle.postedBy,
+        roles: [UserRole.DRIVER, UserRole.TRAVEL_AGENCY, UserRole.FLEET_OWNER],
+      });
       const targets = candidates.filter((u: any) => {
         const vOk = !u.alertVehicleTypes?.length || u.alertVehicleTypes.includes(vehicle.vehicleType);
         const tOk = !u.alertTripTypes?.length || u.alertTripTypes.includes(vehicle.tripType);

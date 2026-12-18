@@ -39,28 +39,25 @@ const _kRingSafetyCap = Duration(seconds: 30);
 // isolates (unlike the top-level `_player`).
 const _kRingStopKey = 'gora_ring_stop_requested';
 
-/// Whether the user has enabled booking alerts (ring + pop-up). Stored in
-/// SharedPreferences so EVERY isolate — the UI, the FCM background handler and
-/// the overlay engine — reads the same value. Default OFF: nothing rings until
-/// the user turns it on from the home screen.
-const _kAlertsEnabledKey = 'gora_alerts_enabled';
-
-Future<bool> alertsEnabled() async {
-  try {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.reload(); // pick up a toggle made in the UI isolate
-    return prefs.getBool(_kAlertsEnabledKey) ?? false;
-  } catch (_) {
-    return false; // fail closed — silence beats an unwanted ring
-  }
-}
-
-Future<void> setAlertsEnabled(bool on) async {
-  try {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_kAlertsEnabledKey, on);
-  } catch (_) {}
-}
+/// Booking alerts are no longer optional — this is always `true`.
+///
+/// There used to be an "Alerts" switch on the home screen backed by a
+/// SharedPreferences flag, and a matching `notificationsEnabled` field on the
+/// server, both defaulting to OFF. The result on production was that **6,550
+/// of 8,021 accounts had it off, 2,981 of them with a live device token** —
+/// four out of five reachable partners were receiving no booking push at all,
+/// almost none of them by choice. They simply never found the switch.
+///
+/// A partner app whose whole purpose is to deliver bookings has nothing to
+/// gain from an off switch, so the switch is gone and this reports `true` for
+/// every isolate that asks. What a partner *is* interested in — which vehicle
+/// and trip types — is still theirs to choose, through the filter sheet; and
+/// "I am not working right now" is the separate Online switch below, which is
+/// what partners actually reached for.
+///
+/// Kept as a function rather than deleted at every call site so the gate has
+/// one obvious place to come back to, should it ever need to.
+Future<bool> alertsEnabled() async => true;
 
 /// Whether the partner is Online. Offline means no booking popup and no ring,
 /// whatever the alert settings say - it is the "I am not working right now"

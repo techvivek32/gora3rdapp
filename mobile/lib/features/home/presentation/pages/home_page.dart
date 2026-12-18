@@ -20,10 +20,8 @@ import '../../../../core/utils/ring_player.dart';
 import '../widgets/ad_popup.dart';
 import '../../../../core/widgets/app_logo.dart';
 import '../../../../core/widgets/marquee_text.dart';
-import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../requirements/presentation/widgets/requirement_overlay.dart';
 import '../bloc/home_bloc.dart';
-import '../widgets/alert_filter_sheet.dart';
 import '../widgets/banner_slider_widget.dart';
 import '../widgets/quick_action_grid_widget.dart';
 import '../widgets/user_search_widget.dart';
@@ -39,14 +37,17 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   String _supportPhone = '+919587090620';
   String _supportWhatsapp = '+919587090620';
 
-  bool _alertsOn = false;
-  /// Online = available for work. Offline silences the booking popup and ring
-  /// without touching what the user has chosen to be alerted about.
+  /// Online = available for work. Offline silences the booking popup and ring.
   /// Starts OFF and is replaced by the stored value once it is read.
+  ///
+  /// This is the ONLY control in the app bar now. The "Alerts" switch that sat
+  /// beside it, and the vehicle/trip filters behind it, are both gone: alerts
+  /// are always on and always about every booking. Four out of five partners
+  /// holding a live device token had alerts switched off and were receiving
+  /// nothing at all — see [alertsEnabled] — so one switch that means "am I
+  /// working right now" is the whole of it.
   bool _online = false;
   bool _awaitingOverlayGrant = false;
-  List<String> _alertVehicles = [];
-  List<String> _alertTrips = [];
 
   @override
   void initState() {
@@ -65,15 +66,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     Future.delayed(const Duration(seconds: 3), () {
       if (mounted) pingUserLocation(context);
     });
-    final auth = context.read<AuthBloc>().state;
-    final user = auth is AuthAuthenticated ? auth.user as Map<String, dynamic>? : null;
-    // Both switches read from the LOCAL flags - the same ones the FCM background
-    // handler and the overlay isolate read. Seeding Alerts from the cached login
-    // payload and mirroring it back used to overwrite the user's "off" on every
-    // launch, because turning it off never updated that cached copy.
-    alertsEnabled().then((v) {
-      if (mounted) setState(() => _alertsOn = v);
-    });
+    // Online reads the LOCAL flag — the same one the FCM background handler and
+    // the overlay isolate read, so going offline takes effect in every isolate
+    // at once.
     isOnline().then((v) {
       if (mounted) setState(() => _online = v);
       // The bubble is NOT raised here. The overlay window does not survive an
@@ -85,8 +80,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) maybeShowAdPopup(context, getIt<ApiClient>());
     });
-    _alertVehicles = ((user?['alertVehicleTypes'] as List?) ?? []).map((e) => e.toString()).toList();
-    _alertTrips = ((user?['alertTripTypes'] as List?) ?? []).map((e) => e.toString()).toList();
     PushNotificationService.instance.registerToken();
   }
 
@@ -167,57 +160,18 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         duration: const Duration(seconds: 2),
       ),
     );
-  }
 
-  Future<void> _toggleAlerts(bool value) async {
-    if (!value) {
-      setState(() => _alertsOn = false);
-      await setAlertsEnabled(false); // silence rings immediately (all isolates)
-      // Keep the cached login payload in step - a stale 'true' in there is what
-      // used to turn alerts back on by itself.
-      final auth = context.read<AuthBloc>().state;
-      if (auth is AuthAuthenticated && auth.user is Map) {
-        (auth.user as Map<String, dynamic>)['notificationsEnabled'] = false;
-      }
-      try {
-        await getIt<ApiClient>().put('/users/notifications', data: {'enabled': false});
-      } catch (_) {
-        if (mounted) setState(() => _alertsOn = true);
-        await setAlertsEnabled(true);
-      }
-      return;
-    }
-
-    final filters = await showAlertFilterSheet(context, initialVehicles: _alertVehicles, initialTrips: _alertTrips);
-    if (filters == null) return;
-
-    final savedVehicles = filters['vehicles'] ?? [];
-    final savedTrips = filters['trips'] ?? [];
-    setState(() {
-      _alertsOn = true;
-      _alertVehicles = savedVehicles;
-      _alertTrips = savedTrips;
-    });
-    await setAlertsEnabled(true); // let the ring/overlay fire from every isolate
-    try {
-      await getIt<ApiClient>().put('/users/notifications', data: {
-        'enabled': true,
-        'vehicleTypes': savedVehicles,
-        'tripTypes': savedTrips,
-      });
-      if (!mounted) return;
-      final auth = context.read<AuthBloc>().state;
-      if (auth is AuthAuthenticated && auth.user is Map) {
-        final u = auth.user as Map<String, dynamic>;
-        u['notificationsEnabled'] = true;
-        u['alertVehicleTypes'] = savedVehicles;
-        u['alertTripTypes'] = savedTrips;
-      }
-    } catch (_) {
-      if (mounted) setState(() => _alertsOn = false);
-      return;
-    }
-    await _ensureAlertPermissions();
+    // Going online is the ONE moment this permission means anything: the
+    // partner has just said they want bookings popping up on their screen,
+    // and this is what lets them. Asking on launch instead put the dialog in
+    // front of someone who had not asked for anything yet, every single time
+    // they opened the app.
+    //
+    // Nothing is shown when the permission is already there —
+    // [_ensureAlertPermissions] returns on the first check — so a partner who
+    // granted it once never sees this again, however often they switch.
+    // Going OFFLINE asks for nothing: there is nothing left to pop up.
+    if (value) await _ensureAlertPermissions();
   }
 
   /// iOS-only: make sure the OS will actually deliver booking notifications.
@@ -383,23 +337,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 ),
               ),
               SizedBox(width: 8.w),
-              Text('Alerts'.tr, style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
-              SizedBox(width: 2.w),
-              SizedBox(
-                width: 38.w,
-                height: 26.h,
-                child: FittedBox(
-                  fit: BoxFit.contain,
-                  child: Switch(
-                    value: _alertsOn,
-                    activeColor: Colors.white,
-                    activeTrackColor: AppColors.primary,
-                    onChanged: _toggleAlerts,
-                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  ),
-                ),
-              ),
-              SizedBox(width: 6.w),
               PopupMenuButton<String>(
                 tooltip: 'Help',
                 icon: Icon(Icons.headset_mic, color: AppColors.primary, size: 22.sp),

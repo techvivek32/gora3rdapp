@@ -52,8 +52,10 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
     // instead, which is the distinction partners were actually asking for —
     // the sound, not the pop-up.
     if (isRingingAlertType((data['type'] ?? '').toString())) {
-      // Respect the user's alert toggle even from the background/terminated
-      // isolate — no overlay, no ring when alerts are off.
+      // Always true now — the Alerts switch is gone and booking alerts cannot
+      // be turned off; see [alertsEnabled]. Left wired so restoring an opt-out
+      // is a one-line change in that function rather than a hunt through every
+      // isolate that has to agree on the answer.
       if (!await alertsEnabled()) return;
 
       // The same booking arriving twice is a repeat: it has already been seen

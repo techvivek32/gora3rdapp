@@ -275,8 +275,8 @@ class PushNotificationService {
     // Wider than `isLoud`: an available car rings without getting a card.
     var shouldRing = isRingingAlertType(type);
 
-    // Booking alerts are opt-in: if the user hasn't turned them on, nothing at
-    // all — no ring, no pop-up, no notification.
+    // Always true now — booking alerts are no longer opt-in; see
+    // [alertsEnabled]. Left wired so the opt-out can come back in one place.
     if (shouldRing && !(await alertsEnabled())) return;
 
     // OFFLINE: no ring and no pop-up, but the booking still arrives as an
