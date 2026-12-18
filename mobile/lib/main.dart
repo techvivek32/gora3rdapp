@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:ui' show PlatformDispatcher;
 
+import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -141,12 +142,37 @@ void overlayMain() {
 /// one degrades on its own (no DI resolves to an error screen, no push means no
 /// alerts, no locale means English, no cached settings means defaults).
 Future<void> _startupStep(String name, Future<void> Function() run) async {
+  final sw = kReleaseMode ? null : (Stopwatch()..start());
   try {
     await run();
   } catch (e, stack) {
     debugPrint('Startup step "$name" failed: $e');
     await CrashReporter.record(e, stack, reason: 'startup/$name');
+  } finally {
+    if (sw != null) {
+      // `print`, not `debugPrint`: debugPrint throttles and queues its output,
+      // which reorders these lines against each other and makes the deltas
+      // unreadable — the whole point here is the ordering.
+      // ignore: avoid_print
+      print('[startup] $name: ${sw.elapsedMilliseconds}ms '
+          '(+${_bootClock.elapsedMilliseconds}ms since main)');
+    }
   }
+}
+
+/// Wall clock for the launch, started on the first line of `main()`.
+///
+/// Deliberately NOT `Stopwatch()..start()` on this declaration: a top-level
+/// `final` in Dart is lazily initialised, so the clock would not start until
+/// something first read it — which is the end of the first startup step, and
+/// made every reading come out relative to the wrong zero.
+final Stopwatch _bootClock = Stopwatch();
+
+/// Log a launch milestone against [_bootClock]. Stripped on release.
+void _mark(String what) {
+  if (kReleaseMode) return;
+  // ignore: avoid_print
+  print('[startup] $what done at ${_bootClock.elapsedMilliseconds}ms');
 }
 
 /// Portrait is locked on phones only.
@@ -181,12 +207,16 @@ void _applyOrientationPolicy() {
 }
 
 void main() async {
+  _bootClock.start();
   WidgetsFlutterBinding.ensureInitialized();
+  _mark('binding');
 
   // Firebase (optional - app works without it)
   try {
     await Firebase.initializeApp();
+    _mark('firebase.initializeApp');
     FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+    _mark('firebase.onBackgroundMessage');
   } catch (e) {
     debugPrint('Firebase initialization skipped: $e');
   }
@@ -194,6 +224,7 @@ void main() async {
   // Crash reporting, as early as possible so the startup steps below are
   // covered. Installs the two global handlers as well — see CrashReporter.
   await CrashReporter.init();
+  _mark('crashReporter');
 
   // Cheap, local, and the first screen genuinely needs them: DI builds the
   // blocs, and locale and settings are two SharedPreferences reads that decide
@@ -221,6 +252,10 @@ void main() async {
   //
   // Nothing on the first screen needs push to be ready, so it waits its turn.
   WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (!kReleaseMode) {
+      // ignore: avoid_print
+      print('[startup] FIRST FRAME at ${_bootClock.elapsedMilliseconds}ms');
+    }
     _startupStep('push', PushNotificationService.instance.init);
   });
 
@@ -291,6 +326,21 @@ class _GoraCabsAppState extends State<GoraCabsApp> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     _authBloc = getIt<AuthBloc>()..add(AuthCheckStatusEvent());
     _router = AppRouter.createRouter(_authBloc);
+
+    // How long the splash screen is actually up: it stays until AuthBloc leaves
+    // AuthLoading, so this is the number to watch when launch feels slow.
+    // Listened for here rather than in SplashPage so the diagnostic lives with
+    // the rest of the startup timing and the page itself stays untouched.
+    if (!kReleaseMode) {
+      late final StreamSubscription<AuthState> probe;
+      probe = _authBloc.stream.listen((s) {
+        if (s is AuthLoading) return;
+        // ignore: avoid_print
+        print('[startup] auth resolved -> ${s.runtimeType} '
+            'at ${_bootClock.elapsedMilliseconds}ms (splash ends here)');
+        probe.cancel();
+      });
+    }
 
     // The session can no longer be renewed (account deleted by an admin, blocked or
     // deactivated) → sign out. The router redirects to login on AuthUnauthenticated.

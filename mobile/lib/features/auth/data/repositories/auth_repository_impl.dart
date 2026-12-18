@@ -115,9 +115,24 @@ class AuthRepositoryImpl implements AuthRepository {
   @override
   Future<Map<String, dynamic>?> getCurrentUser() async {
     try {
-      final token = await storage.read(key: 'access_token');
-      final userId = await storage.read(key: 'user_id');
-      final userJson = await storage.read(key: 'user_data');
+      // Read the three in ONE go, not one after another.
+      //
+      // This sits on the splash screen's critical path: the app shows
+      // `loding_screen` until AuthBloc answers, and AuthBloc is waiting here.
+      // Every `storage.read` is a platform-channel round trip into
+      // flutter_secure_storage, which on Android unlocks an AndroidKeystore
+      // master key and decrypts — the first call of the process pays the
+      // keystore init, and awaiting them in sequence paid the channel hop
+      // three times over before the splash could move on. They do not depend
+      // on each other, so they have no reason to queue.
+      final values = await Future.wait([
+        storage.read(key: 'access_token'),
+        storage.read(key: 'user_id'),
+        storage.read(key: 'user_data'),
+      ]);
+      final token = values[0];
+      final userId = values[1];
+      final userJson = values[2];
       if (token == null || userId == null) return null;
       if (userJson != null) {
         // Return cached user data
