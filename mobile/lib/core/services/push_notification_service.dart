@@ -82,6 +82,59 @@ const _loudAlertFeed = {
   'new_vehicle': '/vehicles',
 };
 
+/// How far the OS notification permission has got.
+///
+/// This matters far more on iOS than on Android. Android has TWO alert
+/// permissions — notifications (the tray entry) and "display over other apps"
+/// (the floating card) — and the app asks for both. iOS has only the first,
+/// and it IS the whole alert: deny it and a booking arrives with no banner, no
+/// sound, and no card either, because the app is never brought to the front.
+/// So on iOS this is the permission the Alerts switch has to chase.
+enum NotifyAuth {
+  /// Notifications will be delivered (includes iOS provisional/quiet delivery).
+  granted,
+
+  /// The OS prompt has not been shown yet, so asking still works.
+  notAsked,
+
+  /// The user said no. iOS silently ignores any further request() call, so the
+  /// only way forward is the Settings app.
+  denied,
+}
+
+/// Reads the current notification authorization without prompting.
+Future<NotifyAuth> notificationAuthStatus() async {
+  try {
+    final s = await FirebaseMessaging.instance.getNotificationSettings();
+    switch (s.authorizationStatus) {
+      case AuthorizationStatus.authorized:
+      case AuthorizationStatus.provisional:
+        return NotifyAuth.granted;
+      case AuthorizationStatus.notDetermined:
+        return NotifyAuth.notAsked;
+      case AuthorizationStatus.denied:
+        return NotifyAuth.denied;
+    }
+  } catch (_) {
+    // Never let a failed query block the Alerts switch — assume the best and
+    // let the real delivery path report the truth.
+    return NotifyAuth.granted;
+  }
+}
+
+/// Shows the OS permission prompt. Only has any effect while the status is
+/// [NotifyAuth.notAsked]; once denied, iOS drops this on the floor, which is
+/// why callers must fall back to opening the Settings app.
+Future<bool> askNotificationPermission() async {
+  try {
+    final s = await FirebaseMessaging.instance.requestPermission();
+    return s.authorizationStatus == AuthorizationStatus.authorized ||
+        s.authorizationStatus == AuthorizationStatus.provisional;
+  } catch (_) {
+    return false;
+  }
+}
+
 /// Handles FCM: permission, token registration, foreground heads-up
 /// notifications (with Call / WhatsApp actions) and tap navigation.
 class PushNotificationService {

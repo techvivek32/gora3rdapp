@@ -1,8 +1,13 @@
+import 'dart:io' show Platform;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:go_router/go_router.dart';
+// iOS has no "display over other apps" page to send the driver to, but it does
+// have a per-app Settings page — and openAppSettings() opens it on both OSes.
+import 'package:permission_handler/permission_handler.dart' show openAppSettings;
 import '../../../../core/di/injection.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/services/push_notification_service.dart';
@@ -112,13 +117,28 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && _awaitingOverlayGrant) {
       _awaitingOverlayGrant = false;
-      isOverlayPermissionGranted().then((granted) {
+      // Re-check whichever permission we actually sent the user off to grant.
+      // On iOS that is the notification permission (there is no "display over
+      // other apps"), so checking the overlay one would report a permanent
+      // failure and tell the driver to turn on a setting iOS does not have.
+      final recheck = Platform.isIOS
+          ? notificationAuthStatus().then((s) => s == NotifyAuth.granted)
+          : isOverlayPermissionGranted();
+      recheck.then((granted) {
         if (!mounted) return;
+        final String message;
+        if (granted) {
+          message = Platform.isIOS
+              ? 'Booking alerts enabled — new bookings will ring and show a card.'
+              : 'On-screen alerts enabled — bookings will pop over other apps.';
+        } else {
+          message = Platform.isIOS
+              ? 'Notifications are still off. Turn on "Allow Notifications" for Gora Taxi to get booking alerts.'
+              : 'Permission not granted yet. Turn on "Display over other apps" to see pop-ups.';
+        }
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(granted
-                ? 'On-screen alerts enabled — bookings will pop over other apps.'
-                : 'Permission not granted yet. Turn on "Display over other apps" to see pop-ups.'),
+            content: Text(message),
             backgroundColor: granted ? Colors.green : Colors.redAccent,
           ),
         );
@@ -197,11 +217,72 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       if (mounted) setState(() => _alertsOn = false);
       return;
     }
-    await _ensureOverlayPermission();
+    await _ensureAlertPermissions();
   }
 
-  Future<void> _ensureOverlayPermission() async {
+  /// iOS-only: make sure the OS will actually deliver booking notifications.
+  ///
+  /// Two distinct states, two different remedies — conflating them is why a
+  /// "grant permission" button can look broken. While the prompt has never
+  /// been shown, `requestPermission()` puts it up and one tap is enough. Once
+  /// the driver has said no, iOS ignores every later `requestPermission()`
+  /// call and returns the denial straight away, so the only remaining route is
+  /// the Settings app.
+  Future<void> _ensureIosNotificationPermission() async {
+    final status = await notificationAuthStatus();
+    if (status == NotifyAuth.granted) return;
+
+    if (status == NotifyAuth.notAsked) {
+      if (await askNotificationPermission()) return;
+      // Declined on the prompt itself — fall through and offer Settings.
+    }
+
+    if (!mounted) return;
+    final go = await showDialog<bool>(
+      context: context,
+      useRootNavigator: true,
+      builder: (dialogCtx) => AlertDialog(
+        title: const Text('Allow booking notifications'),
+        content: const Text(
+          'Notifications are turned off for Gora Taxi, so new ride bookings cannot '
+          'reach you — no alert, no sound and no booking card.\n\n'
+          'Open Settings and turn on "Allow Notifications" to start receiving bookings.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogCtx, false), child: const Text('Not now')),
+          ElevatedButton(onPressed: () => Navigator.pop(dialogCtx, true), child: const Text('Open settings')),
+        ],
+      ),
+    );
+    if (go == true) {
+      _awaitingOverlayGrant = true; // re-checked on resume, per platform
+      await openAppSettings();
+    }
+  }
+
+  /// Chase whatever permission the Alerts switch still needs — which is a
+  /// different permission on each platform.
+  ///
+  /// Android needs "Display over other apps" so the booking card can be drawn
+  /// on top of whatever the driver is doing. **iOS has no such permission and
+  /// never will** — Apple does not let one app draw over another, which is why
+  /// `isOverlayPermissionGranted()` hard-codes `false` and
+  /// `requestOverlayPermission()` is a no-op there. The old code asked for it
+  /// anyway: on iOS the check returned false, the dialog came up, and "Open
+  /// settings" called a function that returned immediately. That is the
+  /// "setting does not redirect on iOS" bug — the button was wired to nothing.
+  ///
+  /// On iOS the permission that actually gates booking alerts is the
+  /// notification one, so ask for that instead. Unlike the overlay permission
+  /// it can be granted with a single tap on the OS prompt, and when it has
+  /// already been denied, `openAppSettings()` DOES work on iOS — so the button
+  /// finally goes somewhere.
+  Future<void> _ensureAlertPermissions() async {
     try {
+      if (Platform.isIOS) {
+        await _ensureIosNotificationPermission();
+        return;
+      }
       if (await isOverlayPermissionGranted()) return;
       if (!mounted) return;
       final go = await showDialog<bool>(
