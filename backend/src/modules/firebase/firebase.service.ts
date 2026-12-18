@@ -120,11 +120,38 @@ export class FirebaseService implements OnModuleInit {
    * every notification twice. Whoever registered the callback prunes them.
    */
   private reportDeadTokens(tokens: string[], res: admin.messaging.BatchResponse) {
-    if (!FirebaseService.onDeadTokens || res.failureCount === 0) return;
-    const dead = res.responses
-      .map((r, i) => (r.success ? null : { code: r.error?.code, token: tokens[i] }))
-      .filter((x): x is { code: string; token: string } =>
-        !!x && DEAD_TOKEN_CODES.includes(x.code as string));
+    if (res.failureCount === 0) return;
+
+    const failures = res.responses
+      .map((r, i) => (r.success ? null : { code: r.error?.code ?? 'unknown', token: tokens[i] }))
+      .filter((x): x is { code: string; token: string } => !!x);
+
+    // Log WHICH codes came back, not just how many tokens we pruned.
+    //
+    // `sendEachForMulticast` never throws for a per-token failure — it reports
+    // it in the response — so the `catch` around the send only ever sees a
+    // whole-batch error. Everything below used to look at the three
+    // DEAD_TOKEN_CODES and drop the rest on the floor, which made the server
+    // blind to the one failure that matters most on iOS:
+    // `messaging/third-party-auth-error`, what FCM returns when the APNs auth
+    // key (.p8, its Key ID or the Team ID) is missing, wrong, or registered
+    // against a different bundle id. Every iOS push can fail that way and the
+    // log stays completely silent — an iOS build that receives nothing and an
+    // iOS build with no APNs credentials at all were indistinguishable here.
+    // Codes only; a registration token identifies a device, so none is logged.
+    const byCode = failures.reduce<Record<string, number>>((acc, f) => {
+      acc[f.code] = (acc[f.code] ?? 0) + 1;
+      return acc;
+    }, {});
+    this.logger.warn(
+      `FCM: ${res.failureCount}/${tokens.length} send(s) failed — ` +
+        Object.entries(byCode)
+          .map(([code, n]) => `${code} x${n}`)
+          .join(', '),
+    );
+
+    if (!FirebaseService.onDeadTokens) return;
+    const dead = failures.filter((f) => DEAD_TOKEN_CODES.includes(f.code));
     if (dead.length === 0) return;
     this.logger.log(`FCM: dropping ${dead.length} dead token(s)`);
     // Fire-and-forget: a failed cleanup must never fail the notification.
